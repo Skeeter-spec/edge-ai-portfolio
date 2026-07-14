@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Keaton Taliaferro — Edge-AI tools for nonprofits</title>
+<meta name="description" content="Verifiable edge-AI tools for nonprofits: RAG compliance checking, edge anomaly detection, and computer-vision inspection. Free, client-side, offline-capable." />
+<style>
+  :root {
+    --bg: #f7f8f6; --surface: #ffffff; --ink: #14171c; --muted: #5a6472;
+    --line: #e4e7e2; --accent: #2a6fd6; --accent-ink: #1a4fa8;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --ok: #1f9d57;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0f12; --surface: #16191e; --ink: #eef1f5; --muted: #99a2b0;
+      --line: #262b32; --accent: #5c9bff; --accent-ink: #a9c6ff; --ok: #46c980;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 14px;
+  }
+
+  /* hero */
+  header.hero { padding: 88px 0 56px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 0 0 20px; letter-spacing: -.02em; text-wrap: balance; }
+  h1 .accent { color: var(--accent); }
+  .lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 60ch; margin: 0 0 28px; }
+  .thesis {
+    border-left: 3px solid var(--accent); padding: 4px 0 4px 18px; margin: 0; max-width: 62ch;
+    color: var(--ink); font-size: 15.5px;
+  }
+  .thesis strong { color: var(--accent-ink); }
+
+  /* projects */
+  section.projects { padding: 56px 0 24px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .section-head h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .section-head .note { color: var(--muted); font-size: 13.5px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px;
+    display: flex; flex-direction: column; gap: 12px; transition: border-color .15s, transform .15s;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card.signature { grid-column: 1 / -1; }
+  .card-top { display: flex; align-items: center; gap: 12px; }
+  .card-logo { font-size: 26px; line-height: 1; }
+  .card h3 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+  .tag {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap;
+  }
+  .tag.shipped { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .tag.wip { color: var(--muted); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card .verifiable { color: var(--ink); font-size: 14px; }
+  .card .verifiable b { color: var(--accent-ink); font-weight: 600; }
+  .card-links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; font-size: 14px; font-weight: 500; }
+  .card-links a.primary::after { content: " →"; }
+
+  /* how / about */
+  section.band { padding: 48px 0; border-top: 1px solid var(--line); }
+  section.band h2 { font-size: 20px; margin: 0 0 18px; }
+  .points { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 720px) { .points { grid-template-columns: 1fr 1fr; } }
+  .point { font-size: 14.5px; color: var(--muted); }
+  .point b { color: var(--ink); font-weight: 600; }
+
+  footer { padding: 40px 0 64px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .contact { display: flex; gap: 20px; flex-wrap: wrap; margin: 10px 0 18px; font-weight: 500; }
+  .fine { font-size: 12.5px; }
+  .fine code { font-family: var(--mono); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="hero">
+      <p class="eyebrow">Keaton Taliaferro · AI tools for nonprofits</p>
+      <h1>AI tools whose claims you can <span class="accent">check</span>.</h1>
+      <p class="lede">Not chatbot wrappers — verifiable tools. Every project backs its output with
+      something a human can confirm in seconds: a verbatim citation, a rubric you can read, a signal
+      you can trace.</p>
+      <p class="thesis"><strong>Why it matters:</strong> the easy version of "AI for nonprofits" is a
+      thin wrapper around an agreeable model. In a domain where a wrong "yes" costs an organization a
+      grant or ships a broken laptop to a family, agreeable-and-confident is dangerous. So I separate
+      the model from the decision — the model observes, deterministic code you can audit decides.</p>
+    </header>
+
+    <section class="projects">
+      <div class="section-head">
+        <h2>Projects</h2>
+        <span class="note">Free · client-side · offline-capable · $0/month for a nonprofit</span>
+      </div>
+
+      <div class="grid">
+        <article class="card">
+          <div class="card-top">
+            <span class="card-logo">◧</span>
+            <h3>GrantMatch</h3>
+            <span class="tag shipped">Shipped</span>
+          </div>
+          <p>Turns a funder's RFP into a checklist of every requirement, then checks your draft against
+          all of them.</p>
+          <p class="verifiable">Extracts each requirement with a <b>verbatim RFP citation</b>, and refuses
+          to mark anything "met" unless it can quote your own draft back — catching the model fabricating
+          coverage, live.</p>
+          <div class="card-links">
+            <a class="primary" href="grantmatch/build/">Try the demo</a>
+            <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/blob/main/grantmatch/case-study.md">Case study</a>
+            <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/tree/main/grantmatch">Source</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="card-logo">❄</span>
+            <h3>ColdWatch</h3>
+            <span class="tag shipped">Shipped</span>
+          </div>
+          <p>A ~$21 edge sensor that predicts a failing food-bank fridge hours early — with zero AI at
+          runtime.</p>
+          <p class="verifiable">Predicts failure from the warming trend, <b>ignores door-opens</b> so the
+          alarm stays trusted, and alerts <b>offline</b> — enforced by a source-level test. Same logic
+          ships in browser JS and ESP32 firmware.</p>
+          <div class="card-links">
+            <a class="primary" href="coldwatch/build/">Try the demo</a>
+            <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/blob/main/coldwatch/case-study.md">Case study</a>
+            <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/tree/main/coldwatch">Source</a>
+          </div>
+        </article>
+
+        <article class="card signature">
+          <div class="card-top">
+            <span class="card-logo">♺</span>
+            <h3>ReClaim Vision</h3>
+            <span class="tag wip">Demo · QA in progress</span>
+          </div>
+          <p>Consistent, standards-based grading for donated computers, so a good machine isn't scrapped
+          and a broken one isn't shipped — my signature project, applying industrial quality-inspection
+          discipline to e-waste.</p>
+          <p class="verifiable">The vision model only <b>observes</b>; a versioned rubric with severity
+          floors <b>decides</b> — and no blocking-defect device can ever be graded "refurbish," enforced
+          against the model <b>and</b> a human override.</p>
+          <div class="card-links">
+            <a class="primary" href="reclaim-vision/build/">Try the demo</a>
+            <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/blob/main/reclaim-vision/case-study.md">Case study</a>
+            <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/tree/main/reclaim-vision">Source</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="band">
+      <h2>How these are built — and why that's the point</h2>
+      <div class="points">
+        <p class="point"><b>100% client-side.</b> No servers, no telemetry, no API keys. In "live" mode the
+        only network call is to a model on your own machine (local Ollama).</p>
+        <p class="point"><b>Verification is plain, inspectable code.</b> No AI is required to check the AI —
+        each safety engine is a few hundred readable lines with automated tests.</p>
+        <p class="point"><b>Runs free, forever, on hardware you own.</b> Nothing to subscribe to; deployable
+        by a nonprofit at $0/month.</p>
+        <p class="point"><b>Data-safe by design.</b> Demos use public or synthetic data only — no client's
+        confidential material anywhere.</p>
+      </div>
+    </section>
+
+    <footer>
+      <p class="eyebrow" style="margin-bottom:10px">Contact</p>
+      <div class="contact">
+        <a href="mailto:scholarkeaton@protonmail.com">scholarkeaton@protonmail.com</a>
+        <a href="https://github.com/Skeeter-spec">GitHub</a>
+        <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/">LinkedIn</a>
+      </div>
+      <p class="fine">Hard-tech background — semiconductors, materials science, electrical — building AI for
+      mission-driven organizations. Source &amp; case studies on
+      <a href="https://github.com/Skeeter-spec/edge-ai-portfolio">GitHub</a>.
+      Licensed <a href="https://github.com/Skeeter-spec/edge-ai-portfolio/blob/main/LICENSE">AGPL-3.0</a>.</p>
+    </footer>
+
+  </div>
+</body>
+</html>

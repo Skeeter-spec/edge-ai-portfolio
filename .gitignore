@@ -1,0 +1,34 @@
+# ── Provenance / PII quarantine ───────────────────────────────────────────────
+# research/ holds source-provenance material that may contain third-party contact
+# info or (for ReClaim) real-device photos with reflected faces / serials / EXIF-GPS.
+# Portfolio rule: it stays LOCAL, never in the public repo. Git history is permanent,
+# so excluding it here (before the first commit) is the only safe place to do it.
+research/
+
+# Real-camera photos live in research/ (above) and are excluded. Only synthetic
+# renders / headless screenshots belong in assets/ and are committed. If a real
+# photo ever lands outside research/, add an explicit ignore for it here.
+
+# ── Internal working docs (kept local; not part of the public portfolio) ───────
+# Uncomment these if you keep the internal strategy docs in this working copy but
+# do NOT want them on the public repo. (Left commented so the choice is deliberate.)
+# dashboard.html
+# HARDWARE-PROCUREMENT.md
+
+# ── OS / editor cruft ──────────────────────────────────────────────────────────
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# ── Node / tooling (tests may add these later) ─────────────────────────────────
+node_modules/
+npm-debug.log*
+.env
+.env.*
+
+# ── Local dev-server logs / scratch ────────────────────────────────────────────
+*.log

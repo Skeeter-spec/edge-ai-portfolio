@@ -1,0 +1,7 @@
+# The *-demo.artifact.html files are generated single-file bundles — every module inlined into
+# one CSP-safe HTML for zero-setup hosting. Mark them generated so GitHub's language stats and
+# diffs reflect the real modular source (the .js files), not the giant concatenated HTML.
+**/*-demo.artifact.html linguist-generated=true
+
+# Normalize line endings across platforms.
+* text=auto
