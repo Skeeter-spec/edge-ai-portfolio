@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GrantMatch — RFP compliance checker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◧</span>
+      <div>
+        <h1>GrantMatch</h1>
+        <p class="tagline">Turns an RFP into a checklist of <em>every</em> requirement — and proves your draft covers each one.</p>
+      </div>
+    </div>
+    <div class="mode">
+      <label class="mode-opt"><input type="radio" name="mode" id="mode-demo" checked /> Demo mode <span class="hint">instant, pre-run</span></label>
+      <label class="mode-opt"><input type="radio" name="mode" id="mode-live" /> Live mode <span class="hint">your Ollama</span></label>
+    </div>
+  </header>
+
+  <div id="live-config" class="live-config" hidden>
+    <label>Ollama endpoint
+      <input type="text" id="endpoint" value="http://localhost:11434" spellcheck="false" />
+    </label>
+    <span class="hint">Runs 100% on your machine — <code>ollama run llama3.2</code>. Nothing leaves the browser except this local call.</span>
+  </div>
+
+  <main>
+    <section class="thesis">
+      <p><strong>Not an AI wrapper — a verifiable tool.</strong> A wrapper asks a model “is this compliant?” and trusts the answer.
+      GrantMatch re-checks every claim in plain JavaScript: each requirement quotes the RFP verbatim, and every “met” must quote your
+      draft verbatim. If the model can’t prove it, GrantMatch won’t show it green.</p>
+    </section>
+
+    <div class="grid">
+      <!-- LEFT: inputs -->
+      <section class="panel">
+        <h2>1 · The RFP</h2>
+        <p class="sub">Paste a funder’s RFP, or use the loaded sample: <a id="rfp-source" href="#" target="_blank" rel="noopener">sample</a>.</p>
+        <textarea id="rfp-input" spellcheck="false" rows="10"></textarea>
+
+        <h2>2 · Your draft</h2>
+        <p class="sub">The narrative to check. Edit it and hit <b>Re-check</b> to watch the table update live.</p>
+        <textarea id="draft-input" spellcheck="false" rows="10"></textarea>
+
+        <div class="actions">
+          <button id="run-btn" class="primary">Analyze RFP →</button>
+          <button id="recheck-btn" class="ghost">Re-check draft</button>
+        </div>
+        <p id="status" class="status status-info">Loading…</p>
+      </section>
+
+      <!-- RIGHT: outputs -->
+      <section class="panel">
+        <h2>3 · Compliance scorecard</h2>
+        <div id="scorecard" class="scorecard"><p class="muted">Run the analysis to see coverage.</p></div>
+
+        <h2>Requirements <span id="req-count" class="count"></span></h2>
+        <p class="sub">Extracted from the RFP. Each shows the <b>verbatim quote</b> it came from — a citation you can check.</p>
+        <div id="requirements" class="requirements"></div>
+
+        <h2>Coverage table</h2>
+        <p class="sub">Every requirement × your draft. Green requires a real quote from your draft; unverifiable claims are flagged, never counted.</p>
+        <div id="compliance" class="compliance-wrap"></div>
+      </section>
+    </div>
+
+    <details class="peek">
+      <summary>What the model is actually asked (extraction prompt)</summary>
+      <pre id="prompt-peek"></pre>
+    </details>
+  </main>
+
+  <footer>
+    <p>Free · client-side · zero-egress. Embeddings run in your browser (Transformers.js); the runtime LLM is a local Ollama model.
+    Part of a nonprofit AI-consulting portfolio. Sample data is public.</p>
+    <p>Built by <strong>Keaton Taliaferro</strong> · <a href="https://github.com/skeeter-spec" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/" target="_blank" rel="noopener">LinkedIn</a></p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

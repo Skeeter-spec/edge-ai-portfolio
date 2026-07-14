@@ -1,0 +1,834 @@
+<!--
+  GrantMatch — self-contained click-to-try demo (Publish milestone artifact).
+  Single-file package of build/index.html + styles.css + compliance.js + demo-data.js +
+  llm.js + rag-scaffold.js + app.js, inlined for claude.ai artifact hosting (strict CSP:
+  zero external hosts). Screenshot rig (screenshot-helpers.js) dropped — dev-only tool.
+  Demo mode (default) is fully offline/CSP-safe: baked real LLM outputs + LIVE compliance.js
+  verification in the browser. Live mode targets a local Ollama; in a hosted sandbox it can't
+  reach the visitor's machine and surfaces the existing actionable "Can't reach Ollama" message
+  rather than crashing. Source of truth for the logic remains the build/ modules; this is a
+  derived bundle — keep in sync if they change.
+-->
+<title>GrantMatch — RFP compliance checker</title>
+<style>
+/* GrantMatch — house style. Theme-aware, self-contained, no external assets. */
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --ink: #1a1f2b; --muted: #66707f;
+  --line: #e4e8ee; --brand: #2f5fdf; --brand-ink: #1a3a9e;
+  --ok: #1f9d57; --ok-bg: #e7f6ee; --warn: #c47d00; --warn-bg: #fdf3e0;
+  --miss: #d23b3b; --miss-bg: #fbe9e9; --unv: #8a6d00; --unv-bg: #fbf6df;
+  --radius: 12px; --shadow: 0 1px 3px rgba(20,30,50,.06), 0 6px 20px rgba(20,30,50,.05);
+}
+/* Dark tokens: OS preference by default... */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218; --panel: #171b24; --ink: #e8ecf3; --muted: #97a1b2;
+    --line: #262c39; --brand: #6f97ff; --brand-ink: #a9c1ff;
+    --ok: #46c980; --ok-bg: #12291d; --warn: #e0a53a; --warn-bg: #2a2110;
+    --miss: #f0736f; --miss-bg: #2c1414; --unv: #d8bd52; --unv-bg: #272008;
+  }
+}
+/* ...but the artifact viewer's theme toggle (data-theme on :root) must win in BOTH directions. */
+:root[data-theme="light"] {
+  --bg: #f7f8fa; --panel: #ffffff; --ink: #1a1f2b; --muted: #66707f;
+  --line: #e4e8ee; --brand: #2f5fdf; --brand-ink: #1a3a9e;
+  --ok: #1f9d57; --ok-bg: #e7f6ee; --warn: #c47d00; --warn-bg: #fdf3e0;
+  --miss: #d23b3b; --miss-bg: #fbe9e9; --unv: #8a6d00; --unv-bg: #fbf6df;
+}
+:root[data-theme="dark"] {
+  --bg: #0f1218; --panel: #171b24; --ink: #e8ecf3; --muted: #97a1b2;
+  --line: #262c39; --brand: #6f97ff; --brand-ink: #a9c1ff;
+  --ok: #46c980; --ok-bg: #12291d; --warn: #e0a53a; --warn-bg: #2a2110;
+  --miss: #f0736f; --miss-bg: #2c1414; --unv: #d8bd52; --unv-bg: #272008;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+h1, h2 { margin: 0; font-weight: 650; letter-spacing: -.01em; }
+main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+
+/* header */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+  max-width: 1180px; margin: 0 auto; padding: 20px; border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; gap: 14px; align-items: center; }
+.logo {
+  font-size: 30px; color: #fff; background: var(--brand); width: 46px; height: 46px;
+  display: grid; place-items: center; border-radius: 11px; box-shadow: var(--shadow);
+}
+.topbar h1 { font-size: 22px; }
+.tagline { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; max-width: 52ch; }
+.tagline em { color: var(--ink); font-style: normal; font-weight: 600; }
+.mode { display: flex; gap: 8px; flex-wrap: wrap; }
+.mode-opt {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--panel); font-size: 13px; cursor: pointer;
+}
+.mode-opt .hint { color: var(--muted); font-size: 11.5px; }
+.live-config {
+  max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 14px; align-items: center;
+  flex-wrap: wrap; background: var(--warn-bg); border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.live-config input { padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); }
+.hint { color: var(--muted); }
+code { background: rgba(127,127,127,.14); padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+
+/* thesis banner */
+.thesis {
+  margin: 20px 0; padding: 14px 18px; border-left: 3px solid var(--brand); background: var(--panel);
+  border-radius: 0 var(--radius) var(--radius) 0; box-shadow: var(--shadow); font-size: 14px;
+}
+.thesis strong { color: var(--brand-ink); }
+
+/* layout */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.panel h2 { font-size: 15px; margin-top: 20px; }
+.panel h2:first-child { margin-top: 0; }
+.sub { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+.count { color: var(--muted); font-weight: 400; font-size: 13px; }
+textarea {
+  width: 100%; resize: vertical; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--bg); color: var(--ink); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+a { color: var(--brand); }
+
+/* buttons */
+.actions { display: flex; gap: 10px; margin-top: 14px; }
+button { font: inherit; font-weight: 600; border-radius: 9px; padding: 10px 16px; cursor: pointer; border: 1px solid transparent; }
+button.primary { background: var(--brand); color: #fff; }
+button.primary:disabled { opacity: .6; cursor: default; }
+button.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+
+/* status */
+.status { margin: 12px 0 0; font-size: 13px; padding: 8px 11px; border-radius: 8px; }
+.status-info { color: var(--muted); background: rgba(127,127,127,.08); }
+.status-ok { color: var(--ok); background: var(--ok-bg); }
+.status-warn { color: var(--warn); background: var(--warn-bg); }
+.status-error { color: var(--miss); background: var(--miss-bg); }
+
+/* scorecard */
+.scorecard { display: flex; gap: 20px; align-items: center; padding: 6px 0 4px; }
+.score-ring {
+  flex: none; width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center;
+  text-align: center; position: relative;
+  background: conic-gradient(currentcolor calc(var(--p,0)*1%), var(--line) 0);
+}
+.score-ring.ok { color: var(--ok); }
+.score-ring.warn { color: var(--warn); }
+.score-ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--panel); }
+.score-ring > * { position: relative; z-index: 1; }
+.score-num { font-size: 26px; font-weight: 700; color: var(--ink); }
+.score-lbl { font-size: 10.5px; color: var(--muted); line-height: 1.15; margin-top: 2px; }
+.score-detail { flex: 1; }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.score-counts { list-style: none; display: flex; gap: 14px; flex-wrap: wrap; padding: 0; margin: 10px 0; font-size: 13px; font-weight: 600; }
+.c-met { color: var(--ok); } .c-partial { color: var(--warn); } .c-missing { color: var(--miss); } .c-unverified { color: var(--unv); }
+.fab-note { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+.fab-note.ok { color: var(--ok); }
+
+/* requirements */
+.requirements { display: flex; flex-direction: column; gap: 7px; }
+.req { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: baseline; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; }
+.req-type { grid-row: span 2; align-self: start; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: rgba(127,127,127,.12); color: var(--muted); }
+.type-eligibility { color: var(--brand-ink); background: rgba(47,95,223,.12); }
+.type-attachment { color: var(--ok); background: var(--ok-bg); }
+.type-deadline, .type-budget { color: var(--warn); background: var(--warn-bg); }
+.req-text { font-size: 13.5px; }
+.req-mand { color: var(--miss); font-weight: 700; font-size: 11.5px; }
+.req-span { grid-column: 2; font-size: 12px; color: var(--muted); font-style: italic; }
+.req-span.unverified { color: var(--miss); font-style: normal; font-weight: 600; }
+
+/* compliance table */
+.compliance-wrap { overflow-x: auto; }
+.ctable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ctable th { text-align: left; color: var(--muted); font-weight: 600; padding: 7px 9px; border-bottom: 1px solid var(--line); position: sticky; top: 0; }
+.ctable td { padding: 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.c-status { white-space: nowrap; font-weight: 600; text-transform: capitalize; }
+.row-met { background: var(--ok-bg); } .row-partial { background: var(--warn-bg); }
+.row-missing { background: var(--miss-bg); } .row-unverified { background: var(--unv-bg); }
+.c-evidence q { font-style: italic; }
+.c-evidence q.grounded { color: var(--ok); }
+.c-evidence q.ungrounded { color: var(--miss); text-decoration: line-through; }
+.c-evidence .flag { display: block; font-size: 11px; color: var(--miss); font-weight: 700; margin-top: 2px; }
+.muted { color: var(--muted); }
+
+/* prompt peek */
+.peek { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 18px; }
+.peek summary { cursor: pointer; font-weight: 600; padding: 10px 0; font-size: 13.5px; }
+.peek pre { overflow-x: auto; font-size: 11.5px; color: var(--muted); background: var(--bg); padding: 12px; border-radius: 8px; }
+
+footer { max-width: 1180px; margin: 0 auto; padding: 24px 20px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+</style>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◧</span>
+    <div>
+      <h1>GrantMatch</h1>
+      <p class="tagline">Turns an RFP into a checklist of <em>every</em> requirement — and proves your draft covers each one.</p>
+    </div>
+  </div>
+  <div class="mode">
+    <label class="mode-opt"><input type="radio" name="mode" id="mode-demo" checked /> Demo mode <span class="hint">instant, pre-run</span></label>
+    <label class="mode-opt"><input type="radio" name="mode" id="mode-live" /> Live mode <span class="hint">your Ollama</span></label>
+  </div>
+</header>
+
+<div id="live-config" class="live-config" hidden>
+  <label>Ollama endpoint
+    <input type="text" id="endpoint" value="http://localhost:11434" spellcheck="false" />
+  </label>
+  <span class="hint">Runs 100% on your machine — <code>ollama run llama3.2</code>. Nothing leaves the browser except this local call. (A hosted sandbox can't reach your machine — use the downloadable version for Live mode.)</span>
+</div>
+
+<main>
+  <section class="thesis">
+    <p><strong>Not an AI wrapper — a verifiable tool.</strong> A wrapper asks a model “is this compliant?” and trusts the answer.
+    GrantMatch re-checks every claim in plain JavaScript: each requirement quotes the RFP verbatim, and every “met” must quote your
+    draft verbatim. If the model can’t prove it, GrantMatch won’t show it green.</p>
+  </section>
+
+  <div class="grid">
+    <!-- LEFT: inputs -->
+    <section class="panel">
+      <h2>1 · The RFP</h2>
+      <p class="sub">Paste a funder’s RFP, or use the loaded sample: <a id="rfp-source" href="#" target="_blank" rel="noopener">sample</a>.</p>
+      <textarea id="rfp-input" spellcheck="false" rows="10"></textarea>
+
+      <h2>2 · Your draft</h2>
+      <p class="sub">The narrative to check. Edit it and hit <b>Re-check</b> to watch the table update live.</p>
+      <textarea id="draft-input" spellcheck="false" rows="10"></textarea>
+
+      <div class="actions">
+        <button id="run-btn" class="primary">Analyze RFP →</button>
+        <button id="recheck-btn" class="ghost">Re-check draft</button>
+      </div>
+      <p id="status" class="status status-info">Loading…</p>
+    </section>
+
+    <!-- RIGHT: outputs -->
+    <section class="panel">
+      <h2>3 · Compliance scorecard</h2>
+      <div id="scorecard" class="scorecard"><p class="muted">Run the analysis to see coverage.</p></div>
+
+      <h2>Requirements <span id="req-count" class="count"></span></h2>
+      <p class="sub">Extracted from the RFP. Each shows the <b>verbatim quote</b> it came from — a citation you can check.</p>
+      <div id="requirements" class="requirements"></div>
+
+      <h2>Coverage table</h2>
+      <p class="sub">Every requirement × your draft. Green requires a real quote from your draft; unverifiable claims are flagged, never counted.</p>
+      <div id="compliance" class="compliance-wrap"></div>
+    </section>
+  </div>
+
+  <details class="peek">
+    <summary>What the model is actually asked (extraction prompt)</summary>
+    <pre id="prompt-peek"></pre>
+  </details>
+</main>
+
+<footer>
+  <p>Free · client-side · zero-egress. Embeddings run in your browser (Transformers.js); the runtime LLM is a local Ollama model.
+  Part of a nonprofit AI-consulting portfolio. Sample data is public.</p>
+  <p>Built by <strong>Keaton Taliaferro</strong> · <a href="https://github.com/skeeter-spec" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/" target="_blank" rel="noopener">LinkedIn</a></p>
+</footer>
+
+<script type="module">
+/* ============================================================================
+   compliance.js — GrantMatch's verification engine (inlined). THE differentiator.
+   Zero DOM, zero LLM — independently re-checks every claim against source text.
+   ============================================================================ */
+function normalize(s) {
+  return String(s)
+    .replace(/[‘’‛]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function isGrounded(claim, sourceText) {
+  const c = normalize(claim);
+  if (!c) return { grounded: false, index: -1 };
+  const src = normalize(sourceText);
+  const idx = src.indexOf(c);
+  return { grounded: idx !== -1, index: idx };
+}
+function validateRequirementSpans(requirements, rfpText) {
+  return requirements.map((r) => ({
+    ...r,
+    spanVerified: isGrounded(r.sourceSpan, rfpText).grounded,
+  }));
+}
+function verifyCompliance(requirements, results, draftText) {
+  const byId = new Map(results.map((r) => [r.requirementId, r]));
+  return requirements.map((req) => {
+    const res = byId.get(req.id) || { status: 'missing', evidence: '', gapNote: 'No result returned for this requirement.' };
+    const claimedStatus = res.status;
+    let status = res.status;
+    let groundingVerified = true;
+    let verificationNote = '';
+    if (status === 'met' || status === 'partial') {
+      const g = isGrounded(res.evidence, draftText);
+      if (!g.grounded) {
+        status = 'unverified';
+        groundingVerified = false;
+        verificationNote = 'Claimed coverage, but the cited evidence is not a verbatim quote from the draft — downgraded (possible hallucination).';
+      } else {
+        verificationNote = 'Evidence verified as a verbatim quote from the draft.';
+      }
+    } else {
+      verificationNote = 'Marked as a gap; no coverage claimed.';
+    }
+    return {
+      ...req,
+      status,
+      claimedStatus,
+      evidence: res.evidence || '',
+      gapNote: res.gapNote || '',
+      groundingVerified,
+      verificationNote,
+    };
+  });
+}
+function summarize(verifiedRows) {
+  const mandatory = verifiedRows.filter((r) => r.mandatory);
+  const count = (rows, s) => rows.filter((r) => r.status === s).length;
+  const met = count(mandatory, 'met');
+  const partial = count(mandatory, 'partial');
+  const missing = count(mandatory, 'missing');
+  const unverified = count(mandatory, 'unverified');
+  const total = mandatory.length;
+  return {
+    total, met, partial, missing, unverified,
+    coveragePct: total ? Math.round((met / total) * 100) : 0,
+    submittable: total > 0 && met === total,
+    openBlockers: mandatory.filter((r) => r.status !== 'met'),
+    fabricationsCaught: verifiedRows.filter((r) => !r.groundingVerified).length,
+  };
+}
+function runComplianceCheck({ requirements, results, rfpText, draftText }) {
+  const withSpans = validateRequirementSpans(requirements, rfpText);
+  const verified = verifyCompliance(withSpans, results, draftText);
+  const summary = summarize(verified);
+  return { rows: verified, summary };
+}
+
+/* ============================================================================
+   demo-data.js — pre-baked REAL outputs for demo mode (inlined).
+   ============================================================================ */
+const rfpText = `Community Foundation for Brevard — Competitive Grant Guidelines (2026 Cycle)
+
+Eligible Organizations
+Nonprofit organizations serving Brevard County, legally chartered and registered in the State of Florida and in possession of a determination letter from the IRS declaring the organization a public charity, exempt from federal income tax under section 501(c)(3).
+- Organization must have a minimum two-years operating history after the date of receipt of its 501(c)(3) classification.
+- Organizations must be in compliance with or exempt from registration requirements of Chapter 496, Florida Statutes, the Solicitation of Contributions Act.
+
+Scope of Funding
+Grant requests must be a minimum of $1,000 and a recommended maximum of $10,000.
+
+General Criteria for Submitting a Request
+A complete application consists of one (1) completed online application including all required uploaded documents, submitted to the online grants portal on or before the deadline of 11:59 p.m. on May 21, 2026. Late and incomplete applications will be disqualified from further consideration. Only one (1) grant application will be accepted by an organization. Organizations with outstanding final reports will not be considered.
+
+Attachments to upload with your proposal:
+- CURRENT ORGANIZATIONAL CHART: Include name, position, and tenure for top-level management.
+- CURRENT BOARD OF DIRECTORS/OFFICERS: Include tenure on board, place of employment and professional title.
+- FINANCIAL STATEMENTS: Statement of financial position (balance sheet) and statement of activities (income statement) for the most recently completed fiscal year.
+- COPY OF MOST RECENT INDEPENDENT AUDIT, REVIEW OR COMPILATION AND MANAGEMENT LETTER: If none, evidence that the Board of Directors has conducted an internal financial review.
+- ORGANIZATIONAL BYLAWS
+- PROPOSAL BUDGET: General Operating Support Requests: Provide a copy of your current annual operating budget.`;
+
+const draft = `Organizational Narrative — Indian River Youth Literacy Coalition
+
+The Indian River Youth Literacy Coalition is a 501(c)(3) public charity that has been serving Brevard County residents since 2016, operating continuously for nine years. Our mission is to close the third-grade reading gap for children in Title I elementary schools across Brevard County through volunteer tutoring, family literacy nights, and summer reading camps. Last year our 140 trained volunteers delivered more than 6,000 tutoring hours to 380 students, and 72% of participating students advanced at least one reading level.
+
+With this general operating support request we are requesting $9,500 to sustain our core tutoring program during the 2026 school year. These funds cover volunteer coordination, books and learning materials, and program evaluation.
+
+Eligibility and compliance: The Coalition holds an IRS determination letter, exempt from federal income tax under section 501(c)(3), and is legally chartered and registered in the State of Florida. This application will be submitted through the online grants portal before the 11:59 p.m. deadline on May 21, 2026, and it is the only grant application our organization is submitting this cycle.
+
+Attachments included with this proposal: a current organizational chart listing the name, position, and tenure for top-level management; a current board of directors list with each member's tenure, employer, and professional title; financial statements for the most recently completed fiscal year, including a balance sheet and income statement; and our current annual operating budget.`;
+
+const requirements = [
+  { id: 'r-501c3', type: 'eligibility', mandatory: true,
+    text: 'Applicant must be a 501(c)(3) public charity with an IRS determination letter.',
+    sourceSpan: 'in possession of a determination letter from the IRS declaring the organization a public charity, exempt from federal income tax under section 501(c)(3).' },
+  { id: 'r-brevard', type: 'eligibility', mandatory: true,
+    text: 'Organization must serve Brevard County and be chartered/registered in Florida.',
+    sourceSpan: 'Nonprofit organizations serving Brevard County, legally chartered and registered in the State of Florida' },
+  { id: 'r-history', type: 'eligibility', mandatory: true,
+    text: 'Minimum two-year operating history since receiving 501(c)(3) status.',
+    sourceSpan: 'Organization must have a minimum two-years operating history after the date of receipt of its 501(c)(3) classification.' },
+  { id: 'r-ch496', type: 'eligibility', mandatory: true,
+    text: 'Must comply with (or be exempt from) Chapter 496 (FL Solicitation of Contributions Act) registration.',
+    sourceSpan: 'Organizations must be in compliance with or exempt from registration requirements of Chapter 496, Florida Statutes, the Solicitation of Contributions Act.' },
+  { id: 'r-budget-range', type: 'budget', mandatory: true,
+    text: 'Request must be between $1,000 and a recommended maximum of $10,000.',
+    sourceSpan: 'Grant requests must be a minimum of $1,000 and a recommended maximum of $10,000.' },
+  { id: 'r-deadline', type: 'deadline', mandatory: true,
+    text: 'Submit via the online portal by 11:59 p.m. on May 21, 2026.',
+    sourceSpan: 'deadline of 11:59 p.m. on May 21, 2026' },
+  { id: 'r-one-app', type: 'content', mandatory: true,
+    text: 'Only one grant application per organization.',
+    sourceSpan: 'Only one (1) grant application will be accepted by an organization.' },
+  { id: 'r-reports', type: 'content', mandatory: true,
+    text: 'No outstanding final reports from prior grants (would disqualify).',
+    sourceSpan: 'Organizations with outstanding final reports will not be considered.' },
+  { id: 'r-orgchart', type: 'attachment', mandatory: true,
+    text: 'Attach a current organizational chart (name, position, tenure of top management).',
+    sourceSpan: 'CURRENT ORGANIZATIONAL CHART: Include name, position, and tenure for top-level management.' },
+  { id: 'r-board', type: 'attachment', mandatory: true,
+    text: 'Attach a current board of directors/officers list with tenure, employer, and title.',
+    sourceSpan: 'CURRENT BOARD OF DIRECTORS/OFFICERS: Include tenure on board, place of employment and professional title.' },
+  { id: 'r-financials', type: 'attachment', mandatory: true,
+    text: 'Attach financial statements (balance sheet + income statement) for the last fiscal year.',
+    sourceSpan: 'FINANCIAL STATEMENTS: Statement of financial position (balance sheet) and statement of activities (income statement) for the most recently completed fiscal year.' },
+  { id: 'r-audit', type: 'attachment', mandatory: true,
+    text: 'Attach the most recent independent audit/review/compilation, or evidence of an internal board financial review.',
+    sourceSpan: 'COPY OF MOST RECENT INDEPENDENT AUDIT, REVIEW OR COMPILATION AND MANAGEMENT LETTER' },
+  { id: 'r-bylaws', type: 'attachment', mandatory: true,
+    text: 'Attach organizational bylaws.',
+    sourceSpan: 'ORGANIZATIONAL BYLAWS' },
+  { id: 'r-budget-doc', type: 'attachment', mandatory: true,
+    text: 'For General Operating Support: attach a copy of the current annual operating budget.',
+    sourceSpan: 'General Operating Support Requests: Provide a copy of your current annual operating budget.' },
+];
+
+const complianceResults = [
+  { requirementId: 'r-501c3', status: 'met',
+    evidence: 'The Coalition holds an IRS determination letter, exempt from federal income tax under section 501(c)(3)', gapNote: '' },
+  { requirementId: 'r-brevard', status: 'met',
+    evidence: 'serving Brevard County residents since 2016', gapNote: '' },
+  { requirementId: 'r-history', status: 'met',
+    evidence: 'operating continuously for nine years', gapNote: '' },
+  { requirementId: 'r-ch496', status: 'missing', evidence: '',
+    gapNote: 'The application does not state the organization is in compliance with (or exempt from) Chapter 496 registration. Add an explicit compliance statement.' },
+  { requirementId: 'r-budget-range', status: 'met',
+    evidence: 'requesting $9,500', gapNote: 'Within the $1,000–$10,000 range.' },
+  { requirementId: 'r-deadline', status: 'met',
+    evidence: 'before the 11:59 p.m. deadline on May 21, 2026', gapNote: '' },
+  { requirementId: 'r-one-app', status: 'met',
+    evidence: 'it is the only grant application our organization is submitting this cycle', gapNote: '' },
+  { requirementId: 'r-reports', status: 'missing', evidence: '',
+    gapNote: 'Confirm no final reports from prior Community Foundation grants are outstanding — outstanding reports disqualify the application.' },
+  { requirementId: 'r-orgchart', status: 'met',
+    evidence: 'a current organizational chart listing the name, position, and tenure for top-level management', gapNote: '' },
+  { requirementId: 'r-board', status: 'met',
+    evidence: "a current board of directors list with each member's tenure, employer, and professional title", gapNote: '' },
+  { requirementId: 'r-financials', status: 'met',
+    evidence: 'financial statements for the most recently completed fiscal year, including a balance sheet and income statement', gapNote: '' },
+  { requirementId: 'r-audit', status: 'missing', evidence: '',
+    gapNote: 'No independent audit, review, or compilation (or evidence of an internal board financial review) is attached. This attachment is required.' },
+  { requirementId: 'r-bylaws', status: 'missing', evidence: '',
+    gapNote: 'Organizational bylaws are a required attachment and are not mentioned as included.' },
+  { requirementId: 'r-budget-doc', status: 'met',
+    evidence: 'our current annual operating budget', gapNote: '' },
+];
+
+const corpus = [
+  { source: '2024 United Way LOI',
+    text: `The Indian River Youth Literacy Coalition closes the third-grade reading gap for children in Title I elementary schools across Brevard County. Our core programs are one-on-one volunteer tutoring during the school day, monthly family literacy nights that equip parents to read with their children at home, and a six-week summer reading camp that prevents summer learning loss.` },
+  { source: '2023 Annual Report',
+    text: `In the 2022–2023 school year, 140 trained volunteers delivered more than 6,000 tutoring hours to 380 students at nine partner schools. Seventy-two percent of participating students advanced at least one reading level, and teacher surveys reported improved classroom engagement among tutored students.` },
+  { source: '2023 Foundation Grant',
+    text: `Founded in 2016, the Coalition has nine years of continuous operation serving Brevard County. The organization is governed by a twelve-member volunteer board and employs three full-time staff: an executive director, a volunteer coordinator, and a program evaluator. General operating support sustains volunteer recruitment, background screening, books and learning materials, and outcome evaluation.` },
+];
+
+const DEMO = {
+  meta: {
+    org_name: 'Community Foundation for Brevard',
+    title: '2026 Competitive Grant Guidelines',
+    source_url: 'https://cfbrevard.org/grants/grant-guidelines-and-eligibility/',
+  },
+  rfpText, corpus, requirements, draft, complianceResults,
+};
+
+/* ============================================================================
+   rag-scaffold.js — in-browser RAG spine (inlined; used only in Live mode).
+   ============================================================================ */
+const DEFAULT_MODEL = 'Xenova/all-MiniLM-L6-v2';
+const CDN = 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+async function loadEmbedder({ model = DEFAULT_MODEL, onProgress, pipeline } = {}) {
+  let makePipeline = pipeline;
+  if (!makePipeline) {
+    const mod = await import(/* @vite-ignore */ `${CDN}`);
+    if (mod.env) mod.env.allowLocalModels = false;
+    makePipeline = mod.pipeline;
+  }
+  const extractor = await makePipeline('feature-extraction', model, {
+    progress_callback: onProgress,
+  });
+  return async function embed(text) {
+    const out = await extractor(text, { pooling: 'mean', normalize: true });
+    return out.data instanceof Float32Array ? out.data : Float32Array.from(out.data);
+  };
+}
+
+function chunkText(text, {
+  targetTokens = 300, overlapTokens = 40, source = 'doc', sectionRegex = null,
+} = {}) {
+  const approxTokens = (s) => Math.ceil(s.trim().split(/\s+/).filter(Boolean).length / 0.75);
+  const chunks = [];
+  let section = '';
+  const lines = text.split(/\n/);
+  const withSections = [];
+  for (const line of lines) {
+    if (sectionRegex && sectionRegex.test(line.trim()) && line.trim().length < 120) {
+      section = line.trim();
+    }
+    withSections.push({ line, section });
+  }
+  const rejoined = withSections.map((x) => x.line).join('\n');
+  const sentences = rejoined.match(/[^.!?\n]+[.!?]?(?:\s+|$)/g) || [rejoined];
+  let buf = [];
+  let bufTokens = 0;
+  let sectionAtStart = withSections[0]?.section || '';
+  const flush = () => {
+    const body = buf.join(' ').replace(/\s+/g, ' ').trim();
+    if (body) chunks.push({ text: body, source, section: sectionAtStart });
+  };
+  let charCursor = 0;
+  for (const sent of sentences) {
+    const idx = rejoined.indexOf(sent.trim(), charCursor);
+    if (idx >= 0) {
+      const upto = rejoined.slice(0, idx).split(/\n/).length - 1;
+      sectionAtStart = buf.length === 0 ? (withSections[upto]?.section || section) : sectionAtStart;
+      charCursor = idx + sent.length;
+    }
+    const t = approxTokens(sent);
+    if (bufTokens + t > targetTokens && buf.length) {
+      flush();
+      const tail = [];
+      let tailTokens = 0;
+      for (let i = buf.length - 1; i >= 0 && tailTokens < overlapTokens; i--) {
+        tail.unshift(buf[i]);
+        tailTokens += approxTokens(buf[i]);
+      }
+      buf = tail;
+      bufTokens = tailTokens;
+    }
+    buf.push(sent.trim());
+    bufTokens += t;
+  }
+  flush();
+  return chunks;
+}
+
+function cosineSimilarity(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (na === 0 || nb === 0) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+async function buildIndex(chunks, embed, { onProgress } = {}) {
+  const vectors = [];
+  for (let i = 0; i < chunks.length; i++) {
+    vectors.push(await embed(chunks[i].text));
+    if (onProgress) onProgress(i + 1, chunks.length);
+  }
+  const stored = chunks.map((c, i) => ({ ...c, vector: vectors[i] }));
+  async function retrieve(query, k = 5) {
+    const q = await embed(query);
+    return stored
+      .map((c) => ({
+        text: c.text, source: c.source || 'doc', section: c.section || '',
+        score: cosineSimilarity(q, c.vector),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, k);
+  }
+  return { chunks: stored, retrieve };
+}
+
+/* ============================================================================
+   llm.js — LLM adapter (inlined). Demo = baked outputs; Live = local Ollama.
+   ============================================================================ */
+const MODES = { DEMO: 'demo', LIVE: 'live' };
+const OLLAMA_DEFAULT = 'http://localhost:11434';
+const OLLAMA_MODEL = 'llama3.2';
+
+const PROMPTS = {
+  extract: (rfpTextIn) => `You are a grants-compliance analyst. Read the RFP below and extract EVERY stated requirement an applicant must satisfy. Be conservative: if something reads as required, include it and mark mandatory:true. For each requirement return JSON with fields:
+  id (short slug), text (the requirement in plain words), type (one of: eligibility, format, content, attachment, budget, deadline), mandatory (boolean), sourceSpan (a SHORT VERBATIM quote copied exactly from the RFP that states this requirement).
+The sourceSpan MUST be copied character-for-character from the RFP — do not paraphrase it. Return a JSON array only.
+
+RFP:
+"""${rfpTextIn}"""`,
+  draft: (section, retrieved) => `You are writing one section ("${section}") of a grant application narrative for a small nonprofit. Ground it ONLY in the applicant's own prior-grant passages provided below — do not invent facts, numbers, or program names not present in them. Write 1–2 concise paragraphs.
+
+Applicant's prior material (retrieved):
+"""${retrieved}"""`,
+  check: (draftText, reqs) => `You are a grants-compliance checker. For EACH requirement below, decide whether the DRAFT addresses it. Return JSON array of: requirementId, status ("met" | "partial" | "missing"), evidence (a VERBATIM quote copied exactly from the DRAFT that satisfies it — empty string if missing), gapNote (what is still needed, if not fully met).
+The evidence MUST be copied character-for-character from the DRAFT. If the draft does not address a requirement, use status "missing" and empty evidence — never invent evidence.
+
+REQUIREMENTS:
+${JSON.stringify(reqs.map((r) => ({ id: r.id, text: r.text })), null, 2)}
+
+DRAFT:
+"""${draftText}"""`,
+};
+
+function demoAdapter(demoData) {
+  return {
+    mode: MODES.DEMO,
+    async extractRequirements() { return demoData.requirements; },
+    async draft() { return demoData.draft; },
+    async checkCompliance() { return demoData.complianceResults; },
+  };
+}
+
+async function ollamaChat(endpoint, prompt, { format = 'json' } = {}) {
+  let res;
+  try {
+    res = await fetch(`${endpoint.replace(/\/$/, '')}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        prompt,
+        stream: false,
+        format: format === 'json' ? 'json' : undefined,
+        options: { temperature: 0 },
+      }),
+    });
+  } catch {
+    throw new Error(`Can't reach Ollama at ${endpoint} — make sure \`ollama serve\` is running and \`${OLLAMA_MODEL}\` is pulled, or switch back to Demo mode. (Note: a hosted sandbox can't reach your local machine — Live mode needs the downloadable version of this demo.)`);
+  }
+  if (!res.ok) throw new Error(`Ollama HTTP ${res.status} — is \`ollama serve\` running with ${OLLAMA_MODEL} pulled?`);
+  const data = await res.json();
+  return data.response;
+}
+
+function parseJsonLoose(text) {
+  try { return JSON.parse(text); } catch { /* fall through */ }
+  const match = text.match(/\[[\s\S]*\]|\{[\s\S]*\}/);
+  if (match) { try { return JSON.parse(match[0]); } catch { /* fall through */ } }
+  throw new Error('Model did not return parseable JSON.');
+}
+
+function liveAdapter(endpoint) {
+  return {
+    mode: MODES.LIVE,
+    async extractRequirements(rfpTextIn) {
+      const arr = parseJsonLoose(await ollamaChat(endpoint, PROMPTS.extract(rfpTextIn)));
+      return Array.isArray(arr) ? arr : (arr.requirements || []);
+    },
+    async draft(section, retrievedPassages) {
+      const retrieved = retrievedPassages.map((h) => h.text).join('\n\n');
+      return (await ollamaChat(endpoint, PROMPTS.draft(section, retrieved), { format: 'text' })).trim();
+    },
+    async checkCompliance(draftText, reqs) {
+      const arr = parseJsonLoose(await ollamaChat(endpoint, PROMPTS.check(draftText, reqs)));
+      return Array.isArray(arr) ? arr : (arr.results || []);
+    },
+  };
+}
+
+function getLLM(mode = MODES.DEMO, { demoData, endpoint = OLLAMA_DEFAULT } = {}) {
+  if (mode === MODES.LIVE) return liveAdapter(endpoint);
+  if (!demoData) throw new Error('demo mode requires demoData');
+  return demoAdapter(demoData);
+}
+
+/* ============================================================================
+   app.js — orchestration (inlined; screenshot rig removed, boot made robust).
+   ============================================================================ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const state = {
+  mode: MODES.DEMO,
+  endpoint: 'http://localhost:11434',
+  rfpText: DEMO.rfpText,
+  corpus: DEMO.corpus,
+  requirements: [],
+  draft: '',
+  results: [],
+  verified: null,
+  index: null,
+  embed: null,
+};
+
+function setStatus(msg, kind = 'info') {
+  const el = $('status');
+  el.textContent = msg;
+  el.className = `status status-${kind}`;
+}
+function setBusy(b) {
+  $('run-btn').disabled = b;
+  $('run-btn').textContent = b ? 'Analyzing…' : 'Analyze RFP →';
+}
+
+async function run() {
+  setBusy(true);
+  try {
+    state.rfpText = $('rfp-input').value.trim() || DEMO.rfpText;
+    const llm = getLLM(state.mode, { demoData: DEMO, endpoint: state.endpoint });
+
+    setStatus('Extracting requirements from the RFP…');
+    state.requirements = await llm.extractRequirements(state.rfpText);
+
+    if (state.mode === MODES.LIVE) {
+      setStatus('Loading embedding model (first run downloads ~25 MB)…');
+      if (!state.embed) state.embed = await loadEmbedder({ onProgress: onModelProgress });
+      const chunks = state.corpus.flatMap((d) => chunkText(d.text, { source: d.source }));
+      setStatus(`Embedding ${chunks.length} passages from prior grants…`);
+      state.index = await buildIndex(chunks, state.embed, {
+        onProgress: (n, t) => setStatus(`Embedding passages… ${n}/${t}`),
+      });
+    }
+
+    setStatus('Drafting the narrative, grounded in your prior grants…');
+    if (state.mode === MODES.LIVE) {
+      const hits = await state.index.retrieve('mission, programs served, and outcomes', 5);
+      state.draft = await llm.draft('Organizational Narrative', hits);
+    } else {
+      state.draft = await llm.draft();
+    }
+    $('draft-input').value = state.draft;
+
+    await verifyAndRender();
+    setDoneStatus();
+  } catch (err) {
+    console.error(err);
+    setStatus(err.message || String(err), 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function verifyAndRender() {
+  if (!state.requirements.length) {
+    setStatus('Click "Analyze RFP" first — there are no requirements to check the draft against yet.', 'warn');
+    return;
+  }
+  const llm = getLLM(state.mode, { demoData: DEMO, endpoint: state.endpoint });
+  state.draft = $('draft-input').value;
+  setStatus('Checking the draft against every requirement…');
+  state.results = await llm.checkCompliance(state.draft, state.requirements);
+  state.verified = runComplianceCheck({
+    requirements: state.requirements,
+    results: state.results,
+    rfpText: state.rfpText,
+    draftText: state.draft,
+  });
+  renderRequirements();
+  renderComplianceTable();
+  renderScorecard();
+}
+
+function setDoneStatus() {
+  if (!state.verified) return;
+  const s = state.verified.summary;
+  setStatus(
+    `Done — ${s.met}/${s.total} mandatory requirements met`
+    + (s.fabricationsCaught ? ` · ${s.fabricationsCaught} unverifiable claim(s) caught` : ''),
+    s.submittable ? 'ok' : 'warn',
+  );
+}
+
+function onModelProgress(e) {
+  if (e.status === 'progress' && e.progress != null) {
+    setStatus(`Loading embedding model… ${Math.round(e.progress)}%`);
+  }
+}
+
+function renderScorecard() {
+  const s = state.verified.summary;
+  const badge = s.submittable
+    ? '<span class="pill pill-ok">Ready to submit</span>'
+    : '<span class="pill pill-warn">Not ready — gaps remain</span>';
+  $('scorecard').innerHTML = `
+    <div class="score-ring ${s.submittable ? 'ok' : 'warn'}" style="--p:${s.coveragePct}">
+      <span class="score-num">${s.coveragePct}%</span>
+      <span class="score-lbl">mandatory<br>covered</span>
+    </div>
+    <div class="score-detail">
+      <div>${badge}</div>
+      <ul class="score-counts">
+        <li class="c-met">${s.met} met</li>
+        <li class="c-partial">${s.partial} partial</li>
+        <li class="c-missing">${s.missing} missing</li>
+        ${s.unverified ? `<li class="c-unverified">${s.unverified} unverified</li>` : ''}
+      </ul>
+      ${s.fabricationsCaught
+        ? `<p class="fab-note">🛡️ ${s.fabricationsCaught} compliance claim(s) cited evidence not found in the draft — the checker refused to count them as met.</p>`
+        : `<p class="fab-note ok">🛡️ Every "met" claim was verified against a verbatim quote in your draft.</p>`}
+    </div>`;
+}
+
+function renderRequirements() {
+  const rows = state.verified.rows;
+  $('req-count').textContent = `${rows.length} requirements extracted`;
+  $('requirements').innerHTML = rows.map((r) => `
+    <div class="req">
+      <span class="req-type type-${esc(r.type)}">${esc(r.type)}</span>
+      <span class="req-text">${esc(r.text)}${r.mandatory ? ' <b class="req-mand">· mandatory</b>' : ''}</span>
+      <span class="req-span ${r.spanVerified ? 'verified' : 'unverified'}"
+            title="${r.spanVerified ? 'Quote verified in the RFP' : 'WARNING: this quote was not found verbatim in the RFP'}">
+        ${r.spanVerified ? '“' + esc(r.sourceSpan) + '”' : '⚠ unverifiable citation'}
+      </span>
+    </div>`).join('');
+}
+
+function renderComplianceTable() {
+  const rows = state.verified.rows;
+  const icon = { met: '✅', partial: '🟡', missing: '❌', unverified: '⚠️' };
+  $('compliance').innerHTML = `
+    <table class="ctable">
+      <thead><tr><th>Status</th><th>Requirement</th><th>Evidence in draft</th><th>Gap</th></tr></thead>
+      <tbody>
+        ${rows.map((r) => `
+          <tr class="row-${r.status}">
+            <td class="c-status">${icon[r.status] || ''} <span>${r.status}</span></td>
+            <td>${esc(r.text)}</td>
+            <td class="c-evidence">${r.evidence
+              ? (r.groundingVerified
+                  ? '<q class="grounded">' + esc(r.evidence) + '</q>'
+                  : '<q class="ungrounded">' + esc(r.evidence) + '</q><span class="flag">not found in draft</span>')
+              : '<span class="muted">—</span>'}</td>
+            <td class="c-gap">${esc(r.gapNote || '')}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function wireModeToggle() {
+  $('mode-demo').addEventListener('change', () => { state.mode = MODES.DEMO; $('live-config').hidden = true; });
+  $('mode-live').addEventListener('change', () => { state.mode = MODES.LIVE; $('live-config').hidden = false; });
+  $('endpoint').addEventListener('input', (e) => { state.endpoint = e.target.value.trim(); });
+}
+
+function init() {
+  $('rfp-input').value = DEMO.rfpText;
+  $('draft-input').value = DEMO.draft;
+  $('rfp-source').textContent = DEMO.meta.org_name ? `Sample: ${DEMO.meta.org_name} — ${DEMO.meta.title}` : 'Sample RFP loaded';
+  $('rfp-source').href = DEMO.meta.source_url || '#';
+  $('run-btn').addEventListener('click', run);
+  $('recheck-btn').addEventListener('click', () => verifyAndRender().then(setDoneStatus).catch((e) => setStatus(e.message, 'error')));
+  $('prompt-peek').textContent = PROMPTS.extract('‹your RFP text›').slice(0, 600) + '…';
+  wireModeToggle();
+  setStatus('Demo data loaded. Click “Analyze RFP” to run the pipeline.');
+}
+
+// Robust boot: inline module scripts are deferred, but guard against the case where the
+// DOM is already parsed by the artifact wrapper (DOMContentLoaded may have already fired).
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
