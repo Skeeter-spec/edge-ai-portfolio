@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ColdWatch — edge sensor that predicts food-bank spoilage before it happens</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">❄</span>
+      <div>
+        <h1>ColdWatch</h1>
+        <p class="tagline">Predicts a failing fridge/freezer <em>hours</em> before it spoils donated food — and ignores door-opens so the alarm stays trustworthy.</p>
+      </div>
+    </div>
+    <div id="wifi-status" class="wifi-status wifi-status--up">WiFi: up</div>
+  </header>
+
+  <main>
+    <section class="thesis">
+      <p><strong>Food banks lose donated perishables when a fridge fails overnight.</strong> Storage rooms often have
+      weak/no WiFi and no budget for SaaS monitoring. A $5 thermometer beeps <em>after</em> the food is already warm.</p>
+      <p><strong>Not a thermometer — a verifiable edge tool, with zero LLM at runtime.</strong> The intelligence is a
+      deterministic anomaly engine (<code>anomaly.js</code> — read it, it's plain JS): threshold + predictive drift +
+      door-open discrimination. It runs identically on the ESP32 firmware. This is the portfolio's proof of embedded
+      engineering, not prompting.</p>
+    </section>
+
+    <section class="controls" id="controls">
+      <div class="scenario-list" id="scenario-list">
+        <button data-scenario="normal" class="scenario-btn">Normal operation</button>
+        <button data-scenario="doorOpen" class="scenario-btn">Door-open transient</button>
+        <button data-scenario="compressorDrift" class="scenario-btn">Failing compressor</button>
+        <button data-scenario="freezerBreach" class="scenario-btn">Freezer failure</button>
+      </div>
+      <p class="scenario-desc" id="scenario-desc"></p>
+      <div class="playback">
+        <button id="play-btn">▶ Play</button>
+        <select id="speed-select">
+          <option value="1">1×</option>
+          <option value="4" selected>4×</option>
+          <option value="16">16×</option>
+          <option value="64">64×</option>
+        </select>
+        <label class="offline-toggle">
+          <input type="checkbox" id="offline-toggle" />
+          Simulate WiFi down (local alarm still fires)
+        </label>
+        <div class="progress"><div id="progress-fill" class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><span class="stat-label">Reading</span><span class="stat-value" id="stat-temp">—</span></div>
+      <div class="stat"><span class="stat-label">Trend</span><span class="stat-value" id="stat-trend">—</span></div>
+      <div class="stat"><span class="stat-label">Sample cadence</span><span class="stat-value" id="stat-latency">—</span></div>
+    </section>
+
+    <div id="alert-banner" class="alert-banner" hidden></div>
+
+    <section class="chart-section" id="chart-section">
+      <div id="chart" class="chart"></div>
+    </section>
+
+    <section class="alert-hardware">
+      <div class="hw-indicator">
+        <div id="buzzer" class="hw-buzzer">🔊</div>
+        <span>Buzzer (local, offline-safe)</span>
+      </div>
+      <div class="hw-indicator">
+        <div id="led" class="hw-led"></div>
+        <span>LED (local, offline-safe)</span>
+      </div>
+    </section>
+
+    <section class="log-section">
+      <h2>Alert log</h2>
+      <ul id="alert-log" class="alert-log"></ul>
+    </section>
+
+    <section class="engine-explainer">
+      <h2>How the anomaly engine decides</h2>
+      <ol>
+        <li><strong>Door-open suppression</strong> — an out-of-band reading that recovers within the grace window (180s fridge / 300s freezer) never alerts.</li>
+        <li><strong>Threshold</strong> — out-of-band <em>longer</em> than the grace window (it didn't recover) → critical, fires the local buzzer/LED with no network required.</li>
+        <li><strong>Predictive drift</strong> — a sustained warming trend, projected forward, that will cross the safe max within the horizon → warning, before the threshold is ever breached.</li>
+      </ol>
+      <p class="hint">Full logic: <code>build/anomaly.js</code> (browser demo) and <code>build/firmware/coldwatch.ino</code> (real ESP32 firmware — same rules, in C).</p>
+    </section>
+
+    <footer class="site-footer">
+      <p>Free · client-side · offline-safe · zero runtime AI. Part of a nonprofit AI-consulting portfolio.</p>
+      <p>Built by <strong>Keaton Taliaferro</strong> · <a href="https://github.com/skeeter-spec" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/" target="_blank" rel="noopener">LinkedIn</a></p>
+    </footer>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,732 @@
+<!--
+  ColdWatch — self-contained click-to-try demo (Publish milestone artifact).
+  This is the single-file package of build/index.html + styles.css + anomaly.js +
+  demo-data.js + timeseries-dashboard.js + app.js, inlined for claude.ai artifact hosting
+  (strict CSP: zero external hosts, zero CDN — matches the portfolio's self-contained rule).
+  Screenshot rig (screenshot-helpers.js) dropped — it's a dev-only tool, not product code.
+  Local source of the published artifact; keep in sync with the build/ modules if they change.
+  Source of truth for the app logic remains the build/ modules; this is a derived bundle.
+-->
+<title>ColdWatch — edge sensor that predicts food-bank spoilage before it happens</title>
+<style>
+/* ColdWatch dashboard — dataviz-skill palette (references/palette.md), light+dark selected. */
+:root {
+  --surface-1: #fcfcfb;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --gridline: #e1e0d9;
+  --border: rgba(11, 11, 11, 0.10);
+  --series-blue: #2a78d6;
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+  --safe-band-fill: rgba(42, 120, 214, 0.08);
+}
+/* Dark tokens: OS preference by default... */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-1: #1a1a19;
+    --page: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --gridline: #2c2c2a;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-blue: #3987e5;
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #e66767;
+    --safe-band-fill: rgba(57, 135, 229, 0.12);
+  }
+}
+/* ...but the artifact viewer's theme toggle (data-theme on :root) must win in BOTH directions. */
+:root[data-theme="light"] {
+  --surface-1: #fcfcfb;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --gridline: #e1e0d9;
+  --border: rgba(11, 11, 11, 0.10);
+  --series-blue: #2a78d6;
+  --status-critical: #d03b3b;
+  --safe-band-fill: rgba(42, 120, 214, 0.08);
+}
+:root[data-theme="dark"] {
+  --surface-1: #1a1a19;
+  --page: #0d0d0d;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --gridline: #2c2c2a;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-blue: #3987e5;
+  --status-critical: #e66767;
+  --safe-band-fill: rgba(57, 135, 229, 0.12);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+main { max-width: 920px; margin: 0 auto; padding: 0 20px 48px; }
+code { background: var(--gridline); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px; border-bottom: 1px solid var(--border); background: var(--surface-1);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo { font-size: 32px; }
+.brand h1 { margin: 0; font-size: 20px; }
+.tagline { margin: 2px 0 0; color: var(--text-secondary); font-size: 14px; max-width: 60ch; }
+
+.wifi-status { font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; }
+.wifi-status--up { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 12%, transparent); }
+.wifi-status--down { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 14%, transparent); }
+
+.thesis { margin-top: 20px; font-size: 15px; }
+.thesis p { margin: 0 0 10px; color: var(--text-secondary); }
+.thesis strong { color: var(--text-primary); }
+
+.controls { margin-top: 24px; padding: 16px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; }
+.scenario-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.scenario-btn {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-primary); font-size: 13px; cursor: pointer;
+}
+.scenario-btn.active { background: var(--series-blue); border-color: var(--series-blue); color: #fff; }
+.scenario-desc { margin: 12px 0 0; color: var(--text-secondary); font-size: 13px; }
+
+.playback { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+.playback button, .playback select {
+  padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--page); color: var(--text-primary); font-size: 13px; cursor: pointer;
+}
+.offline-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.progress { flex: 1 1 160px; height: 6px; background: var(--gridline); border-radius: 999px; overflow: hidden; min-width: 120px; }
+.progress-fill { height: 100%; width: 0%; background: var(--series-blue); transition: width 0.2s linear; }
+
+.stats { display: flex; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
+.stat { flex: 1 1 160px; padding: 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; }
+.stat-label { display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-value { display: block; font-size: 22px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+.alert-banner {
+  margin-top: 16px; padding: 12px 16px; border-radius: 10px; font-weight: 600; font-size: 14px;
+}
+.alert-banner--warning { background: color-mix(in srgb, var(--status-warning) 20%, var(--surface-1)); color: var(--text-primary); border: 1px solid var(--status-warning); }
+.alert-banner--critical { background: color-mix(in srgb, var(--status-critical) 18%, var(--surface-1)); color: var(--text-primary); border: 1px solid var(--status-critical); }
+
+.chart-section { margin-top: 16px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.chart { position: relative; width: 100%; }
+
+.ts-chart-root { position: relative; }
+.ts-gridline { stroke: var(--gridline); stroke-width: 1; }
+.ts-axis-label { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ts-safe-band { fill: var(--safe-band-fill); }
+.ts-band-label { fill: var(--text-muted); font-size: 10px; }
+.ts-line { stroke: var(--series-blue); stroke-width: 2; }
+.ts-marker-warning { fill: var(--status-warning); stroke: var(--surface-1); stroke-width: 2; }
+.ts-marker-critical { fill: var(--status-critical); stroke: var(--surface-1); stroke-width: 2; }
+.ts-crosshair { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.ts-tooltip {
+  position: absolute; transform: translateX(-50%); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15); white-space: nowrap; z-index: 2;
+}
+.ts-tooltip-time { color: var(--text-muted); font-size: 11px; }
+.ts-tooltip-value { color: var(--text-primary); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ts-tooltip-alert { margin-top: 4px; font-weight: 600; }
+.ts-tooltip-alert--warning { color: var(--status-warning); }
+.ts-tooltip-alert--critical { color: var(--status-critical); }
+
+.alert-hardware { display: flex; gap: 24px; margin-top: 16px; }
+.hw-indicator { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.hw-buzzer { font-size: 20px; opacity: 0.3; transition: opacity 0.15s; }
+.hw-buzzer.active { opacity: 1; filter: drop-shadow(0 0 6px var(--status-critical)); }
+.hw-led {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--gridline);
+  border: 1px solid var(--border); transition: background 0.15s, box-shadow 0.15s;
+}
+.hw-led.active { background: var(--status-critical); box-shadow: 0 0 10px var(--status-critical); }
+
+.log-section { margin-top: 20px; }
+.log-section h2 { font-size: 15px; }
+.alert-log { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.alert-row { padding: 8px 10px; border-radius: 8px; font-size: 12.5px; margin-bottom: 6px; border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.alert-row--warning { border-left: 3px solid var(--status-warning); }
+.alert-row--critical { border-left: 3px solid var(--status-critical); }
+
+.engine-explainer { margin-top: 24px; padding: 16px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; font-size: 13.5px; color: var(--text-secondary); }
+.engine-explainer h2 { font-size: 15px; color: var(--text-primary); margin-top: 0; }
+.engine-explainer li { margin-bottom: 6px; }
+.hint { color: var(--text-muted); font-size: 12px; }
+
+.site-footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12.5px; }
+.site-footer p { margin: 4px 0; }
+.site-footer a { color: var(--series-blue); }
+</style>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">❄</span>
+    <div>
+      <h1>ColdWatch</h1>
+      <p class="tagline">Predicts a failing fridge/freezer <em>hours</em> before it spoils donated food — and ignores door-opens so the alarm stays trustworthy.</p>
+    </div>
+  </div>
+  <div id="wifi-status" class="wifi-status wifi-status--up">WiFi: up</div>
+</header>
+
+<main>
+  <section class="thesis">
+    <p><strong>Food banks lose donated perishables when a fridge fails overnight.</strong> Storage rooms often have
+    weak/no WiFi and no budget for SaaS monitoring. A $5 thermometer beeps <em>after</em> the food is already warm.</p>
+    <p><strong>Not a thermometer — a verifiable edge tool, with zero LLM at runtime.</strong> The intelligence is a
+    deterministic anomaly engine (<code>anomaly.js</code> — read it, it's plain JS): threshold + predictive drift +
+    door-open discrimination. It runs identically on the ESP32 firmware. This is the portfolio's proof of embedded
+    engineering, not prompting.</p>
+  </section>
+
+  <section class="controls" id="controls">
+    <div class="scenario-list" id="scenario-list">
+      <button data-scenario="normal" class="scenario-btn">Normal operation</button>
+      <button data-scenario="doorOpen" class="scenario-btn">Door-open transient</button>
+      <button data-scenario="compressorDrift" class="scenario-btn">Failing compressor</button>
+      <button data-scenario="freezerBreach" class="scenario-btn">Freezer failure</button>
+    </div>
+    <p class="scenario-desc" id="scenario-desc"></p>
+    <div class="playback">
+      <button id="play-btn">▶ Play</button>
+      <select id="speed-select">
+        <option value="1">1×</option>
+        <option value="4" selected>4×</option>
+        <option value="16">16×</option>
+        <option value="64">64×</option>
+      </select>
+      <label class="offline-toggle">
+        <input type="checkbox" id="offline-toggle" />
+        Simulate WiFi down (local alarm still fires)
+      </label>
+      <div class="progress"><div id="progress-fill" class="progress-fill"></div></div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><span class="stat-label">Reading</span><span class="stat-value" id="stat-temp">—</span></div>
+    <div class="stat"><span class="stat-label">Trend</span><span class="stat-value" id="stat-trend">—</span></div>
+    <div class="stat"><span class="stat-label">Sample cadence</span><span class="stat-value" id="stat-latency">—</span></div>
+  </section>
+
+  <div id="alert-banner" class="alert-banner" hidden></div>
+
+  <section class="chart-section" id="chart-section">
+    <div id="chart" class="chart"></div>
+  </section>
+
+  <section class="alert-hardware">
+    <div class="hw-indicator">
+      <div id="buzzer" class="hw-buzzer">🔊</div>
+      <span>Buzzer (local, offline-safe)</span>
+    </div>
+    <div class="hw-indicator">
+      <div id="led" class="hw-led"></div>
+      <span>LED (local, offline-safe)</span>
+    </div>
+  </section>
+
+  <section class="log-section">
+    <h2>Alert log</h2>
+    <ul id="alert-log" class="alert-log"></ul>
+  </section>
+
+  <section class="engine-explainer">
+    <h2>How the anomaly engine decides</h2>
+    <ol>
+      <li><strong>Door-open suppression</strong> — an out-of-band reading that recovers within the grace window (180s fridge / 300s freezer) never alerts.</li>
+      <li><strong>Threshold</strong> — out-of-band <em>longer</em> than the grace window (it didn't recover) → critical, fires the local buzzer/LED with no network required.</li>
+      <li><strong>Predictive drift</strong> — a sustained warming trend, projected forward, that will cross the safe max within the horizon → warning, before the threshold is ever breached.</li>
+    </ol>
+    <p class="hint">Full logic mirrors <code>anomaly.js</code> (browser demo) and <code>firmware/coldwatch.ino</code> (real ESP32 firmware — same rules, in C).</p>
+  </section>
+
+  <footer class="site-footer">
+    <p>Free · client-side · offline-safe · zero runtime AI. Part of a nonprofit AI-consulting portfolio.</p>
+    <p>Built by <strong>Keaton Taliaferro</strong> · <a href="https://github.com/skeeter-spec" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/" target="_blank" rel="noopener">LinkedIn</a></p>
+  </footer>
+</main>
+
+<script type="module">
+/* ============================================================================
+   anomaly.js — ColdWatch's edge anomaly engine (inlined). THE differentiator.
+   Deterministic signal processing: zero DOM, zero network, zero randomness.
+   ============================================================================ */
+const DEFAULT_CONFIG = Object.freeze({
+  fridge: {
+    unitType: 'fridge', safeMin: 1, safeMax: 4, sampleSec: 30,
+    trendWindowMin: 20, trendRateThreshCperMin: 0.08, projectionHorizonMin: 90,
+    doorOpenGraceSec: 180,
+  },
+  freezer: {
+    unitType: 'freezer', safeMin: -22, safeMax: -15, sampleSec: 30,
+    trendWindowMin: 20, trendRateThreshCperMin: 0.08, projectionHorizonMin: 90,
+    doorOpenGraceSec: 300,
+  },
+});
+
+function createAnomalyEngine(config) {
+  const cfg = config;
+  const history = []; // trailing in-band readings within trendWindowMin, oldest first
+  let excursion = null; // { startTs } while tempC is out of [safeMin, safeMax]
+  let lastCriticalTs = null;
+
+  function pruneHistory(nowTs) {
+    const cutoff = nowTs - cfg.trendWindowMin * 60_000;
+    while (history.length && history[0].ts < cutoff) history.shift();
+  }
+
+  function trendCperMin() {
+    const n = history.length;
+    if (n < 2) return 0;
+    const t0 = history[0].ts;
+    const xs = history.map((r) => (r.ts - t0) / 60_000);
+    const ys = history.map((r) => r.tempC);
+    const meanX = xs.reduce((a, b) => a + b, 0) / n;
+    const meanY = ys.reduce((a, b) => a + b, 0) / n;
+    let num = 0, den = 0;
+    for (let i = 0; i < n; i++) {
+      num += (xs[i] - meanX) * (ys[i] - meanY);
+      den += (xs[i] - meanX) ** 2;
+    }
+    return den === 0 ? 0 : num / den;
+  }
+
+  function push(reading) {
+    const { ts, tempC, deviceId } = reading;
+    const outOfBand = tempC < cfg.safeMin || tempC > cfg.safeMax;
+
+    if (!outOfBand) {
+      history.push(reading);
+      pruneHistory(ts);
+    }
+
+    if (outOfBand) {
+      if (!excursion) excursion = { startTs: ts };
+    } else {
+      excursion = null;
+      lastCriticalTs = null;
+    }
+
+    if (outOfBand && excursion) {
+      const durationSec = (ts - excursion.startTs) / 1000;
+      if (durationSec >= cfg.doorOpenGraceSec) {
+        if (lastCriticalTs === null) {
+          lastCriticalTs = ts;
+          return {
+            deviceId, ts, level: 'critical', cause: 'threshold',
+            message: `${tempC.toFixed(1)}°C is outside the safe band [${cfg.safeMin}, ${cfg.safeMax}]°C for over ${Math.round(cfg.doorOpenGraceSec / 60)} min`,
+          };
+        }
+        return null;
+      }
+      return null;
+    }
+
+    const minSamples = 6;
+    const minSpanMs = (cfg.trendWindowMin * 60_000) / 2;
+    const hasEnoughHistory = history.length >= minSamples &&
+      (history[history.length - 1].ts - history[0].ts) >= minSpanMs;
+    if (!outOfBand && hasEnoughHistory) {
+      const rate = trendCperMin();
+      const warmingTowardMax = rate > 0 && tempC < cfg.safeMax;
+      const coolingTowardMin = rate < 0 && tempC > cfg.safeMin;
+      if ((warmingTowardMax || coolingTowardMin) && Math.abs(rate) >= cfg.trendRateThreshCperMin) {
+        const distance = warmingTowardMax ? cfg.safeMax - tempC : tempC - cfg.safeMin;
+        const minutesToBreach = distance / Math.abs(rate);
+        if (minutesToBreach <= cfg.projectionHorizonMin) {
+          const projectedBreachTs = ts + minutesToBreach * 60_000;
+          return {
+            deviceId, ts, level: 'warning', cause: 'predicted-drift',
+            message: `Warming trend of ${rate.toFixed(3)}°C/min projects a breach in ~${Math.round(minutesToBreach)} min`,
+            projectedBreachTs,
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  return { push, get trendCperMin() { return trendCperMin(); } };
+}
+
+/* ============================================================================
+   demo-data.js — recorded + simulated reading streams (inlined). Seeded PRNG.
+   ============================================================================ */
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const T0 = 1_700_000_000_000;
+
+function buildStream(deviceId, unitType, sampleSec, n, tempFn, seed = 1) {
+  const rand = mulberry32(seed);
+  const readings = [];
+  let ts = T0;
+  for (let i = 0; i < n; i++) {
+    readings.push({ deviceId, ts, tempC: Math.round(tempFn(i, rand) * 100) / 100, unitType });
+    ts += sampleSec * 1000;
+  }
+  return readings;
+}
+
+const jitter = (rand, amp) => (rand() - 0.5) * 2 * amp;
+
+const SCENARIOS = {
+  normal: {
+    label: 'Normal operation',
+    description: 'Healthy fridge holding steady in the safe band with realistic sensor noise. Nothing fires — the control case.',
+    config: DEFAULT_CONFIG.fridge,
+    readings: buildStream('fridge-a1', 'fridge', 30, 240, (i, rand) => 2.5 + jitter(rand, 0.6), 11),
+  },
+  doorOpen: {
+    label: 'Door-open transient',
+    description: 'Someone opens the fridge for ~90s to restock. Temp spikes well past safeMax, then recovers fast. Correctly stays SILENT — a thermometer would nuisance-alarm here.',
+    config: DEFAULT_CONFIG.fridge,
+    readings: buildStream('fridge-b2', 'fridge', 30, 240, (i, rand) => {
+      const base = 2.5 + jitter(rand, 0.5);
+      if (i >= 60 && i < 63) return 7.5 + jitter(rand, 0.8);
+      return base;
+    }, 22),
+  },
+  compressorDrift: {
+    label: 'Failing compressor — caught early',
+    description: 'A compressor starts losing efficiency: a slow, sustained warming creep. The predictive-drift test fires a WARNING while still inside the safe band — hours before a threshold alarm would trip.',
+    config: DEFAULT_CONFIG.fridge,
+    readings: buildStream('fridge-c3', 'fridge', 60, 200, (i, rand) => {
+      const rampStart = 40;
+      const base = 1.2 + jitter(rand, 0.3);
+      if (i < rampStart) return base;
+      const rampMin = ((i - rampStart) * 60) / 60;
+      return 1.2 + rampMin * 0.11 + jitter(rand, 0.25);
+    }, 33),
+  },
+  freezerBreach: {
+    label: 'Freezer failure — offline-safe critical',
+    description: 'Sustained freezer failure holding above safeMax well past the door-open grace window. Fires CRITICAL — and on the real device this drives the local buzzer/LED with no WiFi required.',
+    config: DEFAULT_CONFIG.freezer,
+    readings: buildStream('freezer-d4', 'freezer', 30, 220, (i, rand) => {
+      const failStart = 80;
+      const base = -18.5 + jitter(rand, 0.5);
+      if (i < failStart) return base;
+      const warmMin = ((i - failStart) * 30) / 60;
+      return Math.min(-6, -18.5 + warmMin * 0.9) + jitter(rand, 0.3);
+    }, 44),
+  },
+};
+
+/* ============================================================================
+   timeseries-dashboard.js — reusable hand-rolled SVG chart (inlined).
+   ============================================================================ */
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function createTimeseriesChart(container, opts = {}) {
+  const unit = opts.unit || '°C';
+  const PAD = { top: 16, right: 16, bottom: 28, left: 60 };
+  let width = container.clientWidth || 800;
+  let height = opts.height || 280;
+
+  container.innerHTML = '';
+  container.classList.add('ts-chart-root');
+
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${width} ${height}`,
+    width: '100%', height,
+    role: 'img',
+    'aria-label': 'Sensor temperature timeline with safe band and alert markers',
+  });
+  container.appendChild(svg);
+
+  const tooltip = document.createElement('div');
+  tooltip.className = 'ts-tooltip';
+  tooltip.hidden = true;
+  container.appendChild(tooltip);
+
+  function scaleX(i, n) {
+    const usable = width - PAD.left - PAD.right;
+    return PAD.left + (n <= 1 ? 0 : (i / (n - 1)) * usable);
+  }
+  function scaleY(v, lo, hi) {
+    const usable = height - PAD.top - PAD.bottom;
+    const clamped = Math.max(lo, Math.min(hi, v));
+    return PAD.top + usable - ((clamped - lo) / (hi - lo)) * usable;
+  }
+
+  function render(data) {
+    const { readings, safeMin, safeMax, alerts = [], nowIndex } = data;
+    svg.innerHTML = '';
+    if (!readings || readings.length === 0) return;
+
+    const n = nowIndex != null ? Math.min(nowIndex + 1, readings.length) : readings.length;
+    const visible = readings.slice(0, n);
+    const temps = visible.map((r) => r.tempC);
+    const dataMin = Math.min(...temps, safeMin);
+    const dataMax = Math.max(...temps, safeMax);
+    const pad = Math.max(0.5, (dataMax - dataMin) * 0.15);
+    const lo = dataMin - pad, hi = dataMax + pad;
+
+    const gridGroup = svgEl('g', { class: 'ts-grid' });
+    const ticks = 4;
+    for (let t = 0; t <= ticks; t++) {
+      const v = lo + ((hi - lo) * t) / ticks;
+      const y = scaleY(v, lo, hi);
+      gridGroup.appendChild(svgEl('line', { x1: PAD.left, x2: width - PAD.right, y1: y, y2: y, class: 'ts-gridline' }));
+      const label = svgEl('text', { x: PAD.left - 8, y: y + 4, class: 'ts-axis-label', 'text-anchor': 'end' });
+      label.textContent = `${v.toFixed(1)}${unit}`;
+      gridGroup.appendChild(label);
+    }
+    svg.appendChild(gridGroup);
+
+    const bandTop = scaleY(safeMax, lo, hi);
+    const bandBottom = scaleY(safeMin, lo, hi);
+    svg.appendChild(svgEl('rect', {
+      x: PAD.left, y: bandTop, width: width - PAD.left - PAD.right, height: Math.max(0, bandBottom - bandTop),
+      class: 'ts-safe-band',
+    }));
+    const bandLabel = svgEl('text', { x: width - PAD.right - 4, y: bandTop + 14, class: 'ts-band-label', 'text-anchor': 'end' });
+    bandLabel.textContent = `safe band ${safeMin}–${safeMax}${unit}`;
+    svg.appendChild(bandLabel);
+
+    const points = visible.map((r, i) => `${scaleX(i, n)},${scaleY(r.tempC, lo, hi)}`).join(' ');
+    svg.appendChild(svgEl('polyline', { points, class: 'ts-line', fill: 'none' }));
+
+    const alertGroup = svgEl('g', { class: 'ts-alerts' });
+    for (const a of alerts) {
+      const idx = visible.findIndex((r) => r.ts === a.ts);
+      if (idx === -1) continue;
+      const cx = scaleX(idx, n);
+      const cy = scaleY(visible[idx].tempC, lo, hi);
+      const marker = svgEl('circle', {
+        cx, cy, r: 6,
+        class: a.level === 'critical' ? 'ts-marker-critical' : 'ts-marker-warning',
+      });
+      marker.appendChild(svgEl('title')).textContent = `${a.level.toUpperCase()} · ${a.message}`;
+      alertGroup.appendChild(marker);
+    }
+    svg.appendChild(alertGroup);
+
+    const hit = svgEl('rect', {
+      x: PAD.left, y: PAD.top, width: Math.max(1, width - PAD.left - PAD.right), height: Math.max(1, height - PAD.top - PAD.bottom),
+      fill: 'transparent',
+    });
+    const crosshair = svgEl('line', { class: 'ts-crosshair', y1: PAD.top, y2: height - PAD.bottom });
+    crosshair.style.display = 'none';
+    svg.appendChild(crosshair);
+    svg.appendChild(hit);
+
+    hit.addEventListener('pointermove', (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const scale = width / rect.width;
+      const px = (ev.clientX - rect.left) * scale;
+      const usable = width - PAD.left - PAD.right;
+      const frac = Math.max(0, Math.min(1, (px - PAD.left) / usable));
+      const idx = Math.round(frac * (n - 1));
+      const r = visible[idx];
+      if (!r) return;
+      crosshair.style.display = '';
+      crosshair.setAttribute('x1', scaleX(idx, n));
+      crosshair.setAttribute('x2', scaleX(idx, n));
+      const alert = alerts.find((a) => a.ts === r.ts);
+      tooltip.hidden = false;
+      tooltip.innerHTML = '';
+      const time = document.createElement('div');
+      time.className = 'ts-tooltip-time';
+      time.textContent = new Date(r.ts).toLocaleTimeString();
+      const val = document.createElement('div');
+      val.className = 'ts-tooltip-value';
+      val.textContent = `${r.tempC.toFixed(1)}${unit}`;
+      tooltip.append(time, val);
+      if (alert) {
+        const al = document.createElement('div');
+        al.className = `ts-tooltip-alert ts-tooltip-alert--${alert.level}`;
+        al.textContent = `${alert.level === 'critical' ? '⛔' : '⚠'} ${alert.message}`;
+        tooltip.appendChild(al);
+      }
+      const leftPct = (scaleX(idx, n) / width) * 100;
+      tooltip.style.left = `${leftPct}%`;
+      tooltip.style.top = '4px';
+    });
+    hit.addEventListener('pointerleave', () => {
+      crosshair.style.display = 'none';
+      tooltip.hidden = true;
+    });
+  }
+
+  function resize() {
+    width = container.clientWidth || width;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  }
+  window.addEventListener('resize', resize);
+
+  return { render, resize };
+}
+
+/* ============================================================================
+   app.js — dashboard orchestration (inlined; screenshot rig removed).
+   ============================================================================ */
+const chartEl = document.getElementById('chart');
+const chart = createTimeseriesChart(chartEl, { unit: '°C' });
+
+const scenarioListEl = document.getElementById('scenario-list');
+const playBtn = document.getElementById('play-btn');
+const speedSelect = document.getElementById('speed-select');
+const offlineToggle = document.getElementById('offline-toggle');
+const alertBanner = document.getElementById('alert-banner');
+const alertLog = document.getElementById('alert-log');
+const buzzerEl = document.getElementById('buzzer');
+const ledEl = document.getElementById('led');
+const wifiEl = document.getElementById('wifi-status');
+const descEl = document.getElementById('scenario-desc');
+const statTemp = document.getElementById('stat-temp');
+const statTrend = document.getElementById('stat-trend');
+const statLatency = document.getElementById('stat-latency');
+
+let state = {
+  scenarioKey: 'normal',
+  engine: null,
+  index: 0,
+  alerts: [],
+  playing: false,
+  timer: null,
+  offline: false,
+};
+
+function currentScenario() {
+  return SCENARIOS[state.scenarioKey];
+}
+
+function resetScenario(key) {
+  state.scenarioKey = key;
+  state.engine = createAnomalyEngine(currentScenario().config);
+  state.index = 0;
+  state.alerts = [];
+  state.playing = false;
+  clearInterval(state.timer);
+  playBtn.textContent = '▶ Play';
+  buzzerEl.classList.remove('active');
+  ledEl.classList.remove('active');
+  alertBanner.hidden = true;
+  alertLog.innerHTML = '';
+  descEl.textContent = currentScenario().description;
+  renderFrame();
+}
+
+function stepOnce() {
+  const scenario = currentScenario();
+  if (state.index >= scenario.readings.length) {
+    state.playing = false;
+    clearInterval(state.timer);
+    playBtn.textContent = '▶ Play';
+    return;
+  }
+  const reading = scenario.readings[state.index];
+  const alert = state.engine.push(reading);
+  if (alert) {
+    state.alerts.push(alert);
+    fireAlert(alert);
+  }
+  state.index++;
+  renderFrame();
+}
+
+function fireAlert(alert) {
+  buzzerEl.classList.add('active');
+  ledEl.classList.add('active');
+  setTimeout(() => { buzzerEl.classList.remove('active'); }, 600);
+
+  alertBanner.hidden = false;
+  alertBanner.className = `alert-banner alert-banner--${alert.level}`;
+  alertBanner.textContent = `${alert.level === 'critical' ? '⛔ CRITICAL' : '⚠ WARNING'} — ${alert.message}`;
+
+  const row = document.createElement('li');
+  row.className = `alert-row alert-row--${alert.level}`;
+  const time = new Date(alert.ts).toLocaleTimeString();
+  const transport = state.offline ? '(buffered — WiFi down, local alarm still fired)' : '(published to collector)';
+  row.textContent = `${time} · ${alert.level.toUpperCase()} · ${alert.cause} · ${alert.message} ${transport}`;
+  alertLog.prepend(row);
+}
+
+function renderFrame() {
+  const scenario = currentScenario();
+  const n = scenario.readings.length;
+  const idx = Math.max(0, state.index - 1);
+  const visible = scenario.readings.slice(0, Math.max(1, state.index));
+  const latest = visible[visible.length - 1];
+
+  chart.render({
+    readings: scenario.readings,
+    safeMin: scenario.config.safeMin,
+    safeMax: scenario.config.safeMax,
+    alerts: state.alerts,
+    nowIndex: idx,
+  });
+
+  statTemp.textContent = latest ? `${latest.tempC.toFixed(1)}°C` : '—';
+  statTrend.textContent = `${(state.engine.trendCperMin || 0).toFixed(3)}°C/min`;
+  statLatency.textContent = `${scenario.config.sampleSec}s sample interval`;
+  wifiEl.textContent = state.offline ? 'WiFi: down (buffering)' : 'WiFi: up';
+  wifiEl.className = `wifi-status ${state.offline ? 'wifi-status--down' : 'wifi-status--up'}`;
+
+  const progress = document.getElementById('progress-fill');
+  if (progress) progress.style.width = `${(state.index / n) * 100}%`;
+}
+
+function togglePlay() {
+  if (state.playing) {
+    state.playing = false;
+    clearInterval(state.timer);
+    playBtn.textContent = '▶ Play';
+    return;
+  }
+  state.playing = true;
+  playBtn.textContent = '⏸ Pause';
+  const speed = Number(speedSelect.value);
+  state.timer = setInterval(stepOnce, Math.max(16, 400 / speed));
+}
+
+scenarioListEl.querySelectorAll('button[data-scenario]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    scenarioListEl.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    resetScenario(btn.dataset.scenario);
+  });
+});
+
+playBtn.addEventListener('click', togglePlay);
+offlineToggle.addEventListener('change', () => { state.offline = offlineToggle.checked; renderFrame(); });
+speedSelect.addEventListener('change', () => {
+  if (state.playing) { clearInterval(state.timer); togglePlay(); togglePlay(); }
+});
+
+resetScenario('normal');
+scenarioListEl.querySelector('button[data-scenario="normal"]').classList.add('active');
+</script>
