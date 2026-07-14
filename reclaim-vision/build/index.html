@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReClaim Vision — grade donated electronics for refurbishment</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">♺</span>
+      <div>
+        <h1>ReClaim Vision</h1>
+        <p class="tagline">Grades a donated device for refurbishment — <em>consistently</em> — against a real refurbisher standard, and shows what it saw.</p>
+      </div>
+    </div>
+    <div class="mode">
+      <label class="mode-opt"><input type="radio" name="mode" id="mode-demo" checked /> Demo mode <span class="hint">instant, pre-run</span></label>
+      <label class="mode-opt"><input type="radio" name="mode" id="mode-live" /> Live mode <span class="hint">your Ollama VLM</span></label>
+    </div>
+  </header>
+
+  <div id="live-config" class="live-config" hidden>
+    <label>Ollama endpoint
+      <input type="text" id="endpoint" value="http://localhost:11434" spellcheck="false" />
+    </label>
+    <span class="hint">Runs 100% on your machine — <code>ollama run moondream</code> (or a Qwen2-VL build). The photo never leaves the browser except this local call.</span>
+  </div>
+
+  <main>
+    <!-- Toy-risk framing: the digital-divide problem MUST be the first thing read (see README § Toy-risk). -->
+    <section class="thesis">
+      <p><strong>Closing the digital divide, faster.</strong> Refurbishing nonprofits (PCs for People, Human-I-T, Goodwill)
+      receive donated computers by the pallet and grade them <em>by hand</em> — slow, inconsistent, volunteer-dependent.
+      Inconsistent grading scraps good machines and ships bad ones.</p>
+      <p><strong>Not an AI wrapper — a verifiable tool.</strong> ReClaim doesn't just ask a model "is this broken?" It grades
+      against a <b>versioned rubric grounded in a real refurbishment standard</b>, shows the <b>evidence</b> it saw, and runs a
+      deterministic <b>safety rule in plain JavaScript</b>: a device with a blocking defect can <em>never</em> be graded "refurbish,"
+      no matter what the model says. A volunteer can override any call.</p>
+    </section>
+
+    <div class="grid">
+      <!-- LEFT: capture -->
+      <section class="panel">
+        <h2>1 · Capture the device</h2>
+        <p class="sub">Upload a photo, use your webcam, or load a sample. Fill the frame; even, bright light; one device.</p>
+
+        <div id="capture-stage" class="capture-stage">
+          <img id="preview" class="preview" alt="Device preview" hidden />
+          <video id="webcam" class="preview" playsinline hidden></video>
+          <div id="capture-placeholder" class="capture-placeholder">
+            <span class="ph-icon">▣</span>
+            <span>No image yet</span>
+          </div>
+          <canvas id="work-canvas" hidden></canvas>
+        </div>
+
+        <div id="quality" class="quality" hidden></div>
+
+        <div class="actions">
+          <label class="btn ghost" for="file-input">Upload photo</label>
+          <input type="file" id="file-input" accept="image/*" hidden />
+          <button id="cam-btn" class="ghost">Use webcam</button>
+          <button id="shot-btn" class="ghost" hidden>Capture frame</button>
+          <select id="sample-select" class="sample-select" title="Load a baked sample device">
+            <option value="">Load a sample…</option>
+          </select>
+        </div>
+
+        <div class="actions">
+          <button id="grade-btn" class="primary" disabled>Grade device →</button>
+        </div>
+        <p id="status" class="status status-info">Loading…</p>
+      </section>
+
+      <!-- RIGHT: grade card -->
+      <section class="panel">
+        <h2>2 · Grade card</h2>
+        <div id="gradecard" class="gradecard"><p class="muted">Capture or load a device, then click <b>Grade device</b>.</p></div>
+
+        <div id="override-wrap" class="override-wrap" hidden>
+          <h2>Human override</h2>
+          <p class="sub">The evidence is shown so a volunteer can overrule the model. Overriding to "refurbish" a blocking defect is blocked — the safety rule holds.</p>
+          <div class="override-row">
+            <label>Set decision
+              <select id="override-select">
+                <option value="">— keep model decision —</option>
+                <option value="refurbish">refurbish</option>
+                <option value="harvest">harvest parts</option>
+                <option value="recycle">recycle</option>
+              </select>
+            </label>
+            <button id="override-btn" class="ghost">Apply override</button>
+          </div>
+          <p id="override-note" class="override-note"></p>
+        </div>
+      </section>
+    </div>
+
+    <details class="peek">
+      <summary>The rubric the model is graded against (and the exact prompt)</summary>
+      <pre id="rubric-peek"></pre>
+    </details>
+  </main>
+
+  <footer>
+    <p>Free · client-side · zero-egress. The grading rubric is grounded in a public refurbishment standard; the safety/triage logic
+    runs in your browser; the runtime vision model is a local Ollama VLM. Part of a nonprofit AI-consulting portfolio. Sample images are self-photographed or public, with serials/faces scrubbed.</p>
+    <p>Built by <strong>Keaton Taliaferro</strong> · <a href="https://github.com/skeeter-spec" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/" target="_blank" rel="noopener">LinkedIn</a></p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
