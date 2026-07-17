@@ -1,4 +1,4 @@
-# ReClaim Vision — industrial-grade inspection for the digital divide
+# ReClaim Vision — industrial-grade inspection for donated electronics
 
 Grades a donated computer for refurbishment **consistently**, against a real refurbisher standard, and
 shows what it saw. The vision model only *observes*; a versioned rubric with severity floors *decides* —

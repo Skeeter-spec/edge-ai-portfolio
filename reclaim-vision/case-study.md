@@ -1,4 +1,4 @@
-# ReClaim Vision — industrial-grade inspection for the digital divide
+# ReClaim Vision — industrial-grade inspection for donated electronics
 
 *Case study · Nonprofit AI portfolio · Project 2 of 7*
 
