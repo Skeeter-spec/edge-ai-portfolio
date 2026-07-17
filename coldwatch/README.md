@@ -1,6 +1,6 @@
-# ColdWatch — the fridge alarm that calls it hours early
+# ColdWatch — the fridge alarm that calls it early
 
-A ~$21 edge sensor that predicts a failing food-bank fridge/freezer **hours before** it spoils donated
+A ~$21 edge sensor that flags a failing food-bank fridge or freezer while the food is still safe, before it spoils donated
 food, **ignores door-opens** so the alarm stays trusted, and **alerts offline** — with **zero AI at
 runtime.** The intelligence is ~150 lines of deterministic signal processing, readable top to bottom.
 

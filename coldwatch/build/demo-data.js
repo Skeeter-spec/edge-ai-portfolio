@@ -10,7 +10,7 @@
  * through exactly the three things a $5 thermometer can't do (README §Why this isn't a toy):
  *   normal          — healthy fridge, gentle noise, nothing happens (the boring-but-necessary control)
  *   doorOpen        — a real door-open spike that recovers → correctly SILENT (the trust-builder)
- *   compressorDrift — a failing compressor's slow warm creep → predictive WARNING, hours early
+ *   compressorDrift — a failing compressor's slow warm creep → predictive WARNING, ahead of the alarm
  *   freezerBreach   — sustained freezer failure past the grace window → CRITICAL, offline-safe
  */
 
@@ -71,7 +71,7 @@ export const SCENARIOS = {
 
   compressorDrift: {
     label: 'Failing compressor — caught early',
-    description: 'A compressor starts losing efficiency: a slow, sustained warming creep. The predictive-drift test fires a WARNING while still inside the safe band — hours before a threshold alarm would trip.',
+    description: 'A compressor starts losing efficiency: a slow, sustained warming creep. The predictive-drift test fires a WARNING while still inside the safe band, ahead of the threshold alarm, and names the projected lead time in minutes.',
     config: DEFAULT_CONFIG.fridge,
     readings: buildStream('fridge-c3', 'fridge', 60, 200, (i, rand) => {
       const rampStart = 40;

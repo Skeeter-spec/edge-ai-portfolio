@@ -20,7 +20,7 @@
  *   2. Threshold — out-of-band for LONGER than doorOpenGraceSec (i.e. it did not recover) → critical.
  *   3. Predictive drift — rolling °C/min over trendWindowMin, projected forward. If the
  *      projection crosses safeMax within projectionHorizonMin → warning, before the threshold
- *      is actually breached. This is what catches a failing compressor hours early.
+ *      is actually breached. This is what catches a failing compressor early, before the breach.
  */
 
 export const DEFAULT_CONFIG = Object.freeze({

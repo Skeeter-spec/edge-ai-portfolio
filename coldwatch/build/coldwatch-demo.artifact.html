@@ -181,7 +181,7 @@ code { background: var(--gridline); padding: 1px 5px; border-radius: 4px; font-s
     <span class="logo">❄</span>
     <div>
       <h1>ColdWatch</h1>
-      <p class="tagline">Predicts a failing fridge/freezer <em>hours</em> before it spoils donated food — and ignores door-opens so the alarm stays trustworthy.</p>
+      <p class="tagline">Flags a failing fridge or freezer while the food is still in the safe zone, and ignores door-opens so the alarm stays trustworthy.</p>
     </div>
   </div>
   <div id="wifi-status" class="wifi-status wifi-status--up">WiFi: up</div>
@@ -415,7 +415,7 @@ const SCENARIOS = {
   },
   compressorDrift: {
     label: 'Failing compressor — caught early',
-    description: 'A compressor starts losing efficiency: a slow, sustained warming creep. The predictive-drift test fires a WARNING while still inside the safe band — hours before a threshold alarm would trip.',
+    description: 'A compressor starts losing efficiency: a slow, sustained warming creep. The predictive-drift test fires a WARNING while still inside the safe band, ahead of the threshold alarm, and names the projected lead time in minutes.',
     config: DEFAULT_CONFIG.fridge,
     readings: buildStream('fridge-c3', 'fridge', 60, 200, (i, rand) => {
       const rampStart = 40;
