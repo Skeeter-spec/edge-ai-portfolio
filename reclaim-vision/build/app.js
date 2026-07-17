@@ -56,6 +56,14 @@ function showImage(src) {
   });
 }
 
+/** Show the image attribution caption for a baked sample (openly-licensed web photos need credit). */
+function showCredit(credit) {
+  const el = $('img-credit');
+  if (!credit) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = `Image: ${esc(credit.author)} · ${esc(credit.license)} · <a href="${esc(credit.source)}" target="_blank" rel="noopener">source</a>`;
+}
+
 /** Run the live quality gate on the currently-shown preview element and render the verdict. */
 function runQualityGate(el) {
   const q = $('quality');
@@ -76,7 +84,7 @@ function runQualityGate(el) {
   q.innerHTML = report.ok
     ? `<h3>✓ Photo quality OK</h3>
        <div class="metrics">sharpness ${report.metrics.blurScore} · brightness ${report.metrics.brightness} · ${report.metrics.width}×${report.metrics.height}px</div>`
-    : `<h3>⚠ Re-shoot needed</h3>
+    : `<h3>⚠ Reshoot needed</h3>
        <ul>${report.issues.map((i) => `<li>${esc(i.note)}</li>`).join('')}</ul>
        <div class="metrics">sharpness ${report.metrics.blurScore} · brightness ${report.metrics.brightness} · ${report.metrics.width}×${report.metrics.height}px</div>`;
   return report;
@@ -89,11 +97,12 @@ async function loadSample(id) {
   state.sampleId = id;
   state.imageB64 = null; // demo grades by id, not pixels
   clearGradeCard();
+  showCredit(sample.credit);
   const img = await showImage(sample.image);
   const q = runQualityGate(img);
   if (q.reshootNeeded) {
     setGradeBtn(false);
-    setStatus('This sample fails the quality gate — grading is blocked until you provide a clearer photo.', 'warn');
+    setStatus('This sample fails the quality gate, grading is blocked until you provide a clearer photo.', 'warn');
   } else {
     setGradeBtn(true);
     setStatus(`Loaded "${sample.name}". Click “Grade device”.`);
@@ -111,14 +120,15 @@ async function loadFile(file) {
   state.imageB64 = dataUrl;
   $('sample-select').value = '';
   clearGradeCard();
+  showCredit(null);
   const img = await showImage(dataUrl);
   const q = runQualityGate(img);
   if (q.reshootNeeded) {
     setGradeBtn(false);
-    setStatus('This photo fails the quality gate — see the notes above and re-shoot before grading.', 'warn');
+    setStatus('This photo fails the quality gate, see the notes above and reshoot before grading.', 'warn');
   } else if (state.mode === MODES.DEMO) {
     setGradeBtn(false);
-    setStatus('Photo looks gradeable. Your own photo can only be graded in Live mode (your Ollama VLM) — switch modes, or load a sample for Demo mode.', 'warn');
+    setStatus('Photo looks gradeable. Your own photo can only be graded in Live mode (your Ollama VLM); switch modes, or load a sample for Demo mode.', 'warn');
   } else {
     setGradeBtn(true);
     setStatus('Photo looks gradeable. Click “Grade device”.');
@@ -136,6 +146,7 @@ async function startWebcam() {
   const v = $('webcam');
   $('preview').hidden = true;
   $('capture-placeholder').hidden = true;
+  showCredit(null);
   v.hidden = false;
   v.srcObject = state.camStream;
   await v.play();
@@ -174,7 +185,7 @@ async function grade() {
   try {
     if (state.quality && state.quality.reshootNeeded) {
       renderReshoot(state.quality);
-      setStatus('Grading blocked — the photo did not pass the quality gate.', 'warn');
+      setStatus('Grading blocked: the photo did not pass the quality gate.', 'warn');
       return;
     }
     const grader = getGrader(state.mode, { demoData: DEMO, endpoint: state.endpoint });
@@ -195,7 +206,7 @@ async function grade() {
 
 function setDoneStatus(v) {
   if (!v) return;
-  if (v.reshootNeeded) { setStatus('Photo needs a re-shoot before it can be graded.', 'warn'); return; }
+  if (v.reshootNeeded) { setStatus('Photo needs a reshoot before it can be graded.', 'warn'); return; }
   const kind = v.triage === 'refurbish' ? 'ok' : (v.triage === 'recycle' ? 'error' : 'warn');
   setStatus(
     `Graded ${v.gradeClass} → ${v.triage}`
@@ -217,7 +228,7 @@ function renderReshoot(q) {
   $('override-wrap').hidden = true;
   $('gradecard').innerHTML = `
     <div class="reshoot">
-      <h3>⚠ Re-shoot needed — not graded</h3>
+      <h3>⚠ Reshoot needed: not graded</h3>
       <p>ReClaim will not emit a confident grade for a photo it can't read. Fix the following and try again:</p>
       <ul>${(q.issues || []).map((i) => `<li>${esc(i.note)}</li>`).join('')}</ul>
     </div>`;
@@ -243,11 +254,12 @@ function renderGradeCard(v) {
         </div>`).join('')}</div>`
     : '<p class="muted">No issues detected.</p>';
 
+  const hasBlockingOrHazard = v.issues.some((i) => i.severity === 'blocking' || i.hazardous);
   const safetyHtml = v.safetyEnforced
-    ? `<div class="safety-note enforced">🛡️ Safety rule enforced: a blocking defect is present, so this device was <b>not</b> graded “refurbish,” even though the model’s grade/decision was more lenient.</div>`
-    : (v.issues.some((i) => i.severity === 'blocking')
-        ? `<div class="safety-note enforced">🛡️ Blocking defect present — decision is ${esc(v.triage)}, never “refurbish.”</div>`
-        : `<div class="safety-note clear">🛡️ No blocking defects; the grade-based decision stands.</div>`);
+    ? `<div class="safety-note enforced">🛡️ Safety rule enforced: a blocking or hazardous defect is present, so this device was <b>not</b> graded “refurbish,” even though the model’s grade/decision was more lenient.</div>`
+    : (hasBlockingOrHazard
+        ? `<div class="safety-note enforced">🛡️ Blocking or hazardous defect present: decision is ${esc(v.triage)}, never “refurbish.”</div>`
+        : `<div class="safety-note clear">🛡️ No blocking or hazardous defects; the grade based decision stands.</div>`);
 
   const auditHtml = (v.modelTriage && !v.triageAgreed)
     ? `<p class="muted" style="font-size:12px">Model suggested “${esc(v.modelTriage)}”; ReClaim’s rubric-derived decision is “${esc(v.triage)}”. The rubric decides.</p>`
@@ -257,7 +269,7 @@ function renderGradeCard(v) {
     <div class="gc-head">
       <div class="grade-badge ${esc(v.triage)}${v.gradeClass.length > 2 ? ' long' : ''}">${esc(v.gradeClass)}</div>
       <div class="gc-headline">
-        <div class="gc-class">Grade ${esc(v.gradeClass)} — ${esc(v.gradeLabel)}</div>
+        <div class="gc-class">Grade ${esc(v.gradeClass)}: ${esc(v.gradeLabel)}</div>
         <div class="gc-def">${esc(v.gradeDefinition || '')}</div>
         <span class="decision-pill ${esc(v.triage)}">${DECISION_ICON[v.triage] || ''} ${esc(v.triage)}</span>
       </div>
@@ -266,7 +278,7 @@ function renderGradeCard(v) {
     ${conf != null ? `<div class="confidence">model confidence <div class="conf-bar"><div class="conf-fill" style="width:${conf}%"></div></div> ${conf}%</div>` : ''}
 
     <div class="gc-section">
-      <h3>Evidence — what the model saw</h3>
+      <h3>Evidence: what the model saw</h3>
       <div class="evidence-box">“${esc(v.evidence || 'No evidence returned.')}”</div>
     </div>
 
@@ -317,12 +329,23 @@ function reevaluateGradeAvailability() {
 
 /* ---------- init ---------- */
 function init() {
-  // populate sample dropdown
+  // populate sample dropdown, grouped by rubric class (the set is large — group for scannability)
   const sel = $('sample-select');
+  const groups = new Map();
   for (const s of DEMO.samples) {
-    const opt = document.createElement('option');
-    opt.value = s.id; opt.textContent = s.name;
-    sel.appendChild(opt);
+    const g = s.group || 'Samples';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(s);
+  }
+  for (const [label, list] of groups) {
+    const og = document.createElement('optgroup');
+    og.label = label;
+    for (const s of list) {
+      const opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.name;
+      og.appendChild(opt);
+    }
+    sel.appendChild(og);
   }
   sel.addEventListener('change', (e) => { if (e.target.value) loadSample(e.target.value).catch((err) => setStatus(err.message, 'error')); });
   $('file-input').addEventListener('change', (e) => { if (e.target.files[0]) loadFile(e.target.files[0]).catch((err) => setStatus(err.message, 'error')); });
@@ -332,11 +355,12 @@ function init() {
   $('override-btn').addEventListener('click', doOverride);
 
   $('rubric-peek').textContent =
-    `Rubric v${RUBRIC.version} — ${RUBRIC.standard.name}\nBasis: ${RUBRIC.standard.basis.join('; ')}\n\n` +
+    `Rubric v${RUBRIC.version}: ${RUBRIC.standard.name}\nBasis: ${RUBRIC.standard.basis.join('; ')}\n\n` +
     PROMPTS.grade().slice(0, 900) + '…';
 
   wireModeToggle();
   setStatus('Load a sample device (or upload a photo) to begin.');
+
 }
 
 document.addEventListener('DOMContentLoaded', init);

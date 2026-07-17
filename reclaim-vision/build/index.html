@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ReClaim Vision — grade donated electronics for refurbishment</title>
+  <title>ReClaim Vision: grade donated electronics for refurbishment</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <span class="logo">♺</span>
       <div>
         <h1>ReClaim Vision</h1>
-        <p class="tagline">Grades a donated device for refurbishment — <em>consistently</em> — against a real refurbisher standard, and shows what it saw.</p>
+        <p class="tagline">Grades a donated device for refurbishment, <em>consistently</em>, against a real refurbisher standard, and shows what it saw.</p>
       </div>
     </div>
     <div class="mode">
@@ -25,16 +25,16 @@
     <label>Ollama endpoint
       <input type="text" id="endpoint" value="http://localhost:11434" spellcheck="false" />
     </label>
-    <span class="hint">Runs 100% on your machine — <code>ollama run moondream</code> (or a Qwen2-VL build). The photo never leaves the browser except this local call.</span>
+    <span class="hint">Runs 100% on your machine: <code>ollama run moondream</code> (or a Qwen2-VL build). The photo never leaves the browser except this local call.</span>
   </div>
 
   <main>
     <!-- Toy-risk framing: the digital-divide problem MUST be the first thing read (see README § Toy-risk). -->
     <section class="thesis">
-      <p><strong>The bottleneck is grading, not supply.</strong> Refurbishing nonprofits (PCs for People, Human-I-T, Goodwill)
-      receive donated computers by the pallet and grade them <em>by hand</em> — slow, inconsistent, volunteer-dependent.
+      <p><strong>Closing the digital divide, faster.</strong> Refurbishing nonprofits (PCs for People, Human-I-T, Goodwill)
+      receive donated computers by the pallet and grade them <em>by hand</em>: slow, inconsistent, volunteer dependent.
       Inconsistent grading scraps good machines and ships bad ones.</p>
-      <p><strong>Not an AI wrapper — a verifiable tool.</strong> ReClaim doesn't just ask a model "is this broken?" It grades
+      <p><strong>Not an AI wrapper, a verifiable tool.</strong> ReClaim doesn't just ask a model "is this broken?" It grades
       against a <b>versioned rubric grounded in a real refurbishment standard</b>, shows the <b>evidence</b> it saw, and runs a
       deterministic <b>safety rule in plain JavaScript</b>: a device with a blocking defect can <em>never</em> be graded "refurbish,"
       no matter what the model says. A volunteer can override any call.</p>
@@ -56,6 +56,7 @@
           <canvas id="work-canvas" hidden></canvas>
         </div>
 
+        <p id="img-credit" class="img-credit" hidden></p>
         <div id="quality" class="quality" hidden></div>
 
         <div class="actions">
@@ -81,11 +82,11 @@
 
         <div id="override-wrap" class="override-wrap" hidden>
           <h2>Human override</h2>
-          <p class="sub">The evidence is shown so a volunteer can overrule the model. Overriding to "refurbish" a blocking defect is blocked — the safety rule holds.</p>
+          <p class="sub">The evidence is shown so a volunteer can overrule the model. Overriding to "refurbish" a blocking defect is blocked: the safety rule holds.</p>
           <div class="override-row">
             <label>Set decision
               <select id="override-select">
-                <option value="">— keep model decision —</option>
+                <option value="">keep model decision</option>
                 <option value="refurbish">refurbish</option>
                 <option value="harvest">harvest parts</option>
                 <option value="recycle">recycle</option>
@@ -106,7 +107,7 @@
 
   <footer>
     <p>Free · client-side · zero-egress. The grading rubric is grounded in a public refurbishment standard; the safety/triage logic
-    runs in your browser; the runtime vision model is a local Ollama VLM. Part of a nonprofit AI-consulting portfolio. Sample images are self-photographed or public, with serials/faces scrubbed.</p>
+    runs in your browser; the runtime vision model is a local Ollama VLM. Part of a nonprofit AI-consulting portfolio. Sample images are openly-licensed public photos (CC0 / CC BY / CC BY-SA), credited per image, EXIF-stripped with serials/faces scrubbed.</p>
     <p>Built by <strong>Keaton Taliaferro</strong> · <a href="https://github.com/skeeter-spec" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/keaton-taliaferro-59109a126/" target="_blank" rel="noopener">LinkedIn</a></p>
   </footer>
 

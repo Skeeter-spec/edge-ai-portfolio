@@ -79,6 +79,24 @@ test('non-hazardous blocking defect on a reusable grade → harvest', () => {
   assert.equal(v.triage, 'harvest');
 });
 
+test('every grade + a hazardous defect never yields refurbish', () => {
+  for (const g of RUBRIC.gradeClasses) {
+    for (const it of RUBRIC.issueTypes.filter((i) => i.hazardous)) {
+      const issues = [normalizeIssue({ type: it.type, severity: 'minor', note: '' })];
+      const d = decideTriage(g.class, issues);
+      assert.notEqual(d.decision, 'refurbish', `grade ${g.class} + ${it.type} → ${d.decision}`);
+    }
+  }
+});
+
+test('hazardous-but-major defect (corrosion) forces off refurbish → recycle + safety enforced', () => {
+  // corrosion is minSeverity "major" (NOT blocking) yet hazardous — must not ship or be hand-harvested.
+  const v = verifyGrade(gr({ gradeClass: 'B', detectedIssues: [{ type: 'corrosion', severity: 'major', note: '' }] }));
+  assert.equal(v.triage, 'recycle');
+  assert.equal(v.hazardous, true);
+  assert.equal(v.safetyEnforced, true);
+});
+
 /* ================= GRADE → DECISION defaults ================= */
 section('Grade defaults & decision validity');
 
@@ -137,6 +155,14 @@ test('a human cannot override a blocking device back up to refurbish', () => {
   assert.equal(o.applied, false);
   assert.equal(o.blocked, true);
   assert.equal(o.result.triage, 'harvest'); // unchanged
+});
+
+test('a human cannot override a hazardous (non-blocking) device back up to refurbish', () => {
+  const v = verifyGrade(gr({ gradeClass: 'B', detectedIssues: [{ type: 'corrosion', severity: 'major', note: '' }], evidence: 'x' }));
+  const o = applyOverride(v, 'refurbish');
+  assert.equal(o.applied, false);
+  assert.equal(o.blocked, true);
+  assert.equal(o.result.triage, 'recycle'); // unchanged
 });
 
 test('a human may downgrade a clean refurbish to recycle', () => {

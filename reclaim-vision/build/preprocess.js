@@ -81,7 +81,7 @@ export function assessQuality(imageData) {
 
   const issues = [];
   if (shortEdge < QUALITY.MIN_EDGE) {
-    issues.push({ type: 'tiny', note: `Image is only ${width}×${height}px — too small to grade reliably. Move closer or use a higher-resolution photo.` });
+    issues.push({ type: 'tiny', note: `Image is only ${width}×${height}px, too small to grade reliably. Move closer or use a higher resolution photo.` });
   }
   if (blurScore < QUALITY.BLUR_MIN) {
     issues.push({ type: 'blur', note: 'Photo looks out of focus. Hold steady and tap to focus before capturing.' });
@@ -89,7 +89,7 @@ export function assessQuality(imageData) {
   if (brightness < QUALITY.DARK_MIN) {
     issues.push({ type: 'dark', note: 'Photo is too dark to see damage. Add light or move to a brighter spot.' });
   } else if (brightness > QUALITY.BRIGHT_MAX) {
-    issues.push({ type: 'bright', note: 'Photo is washed out by glare. Reduce direct light or reflections and re-shoot.' });
+    issues.push({ type: 'bright', note: 'Photo is washed out by glare. Reduce direct light or reflections and reshoot.' });
   }
 
   return {
@@ -130,7 +130,7 @@ export function assessElement(source, { maxEdge = 480 } = {}) {
   report.metrics.width = sw;
   report.metrics.height = sh;
   if (Math.min(sw, sh) < QUALITY.MIN_EDGE && !report.issues.some((i) => i.type === 'tiny')) {
-    report.issues.unshift({ type: 'tiny', note: `Image is only ${sw}×${sh}px — too small to grade reliably.` });
+    report.issues.unshift({ type: 'tiny', note: `Image is only ${sw}×${sh}px, too small to grade reliably.` });
     report.ok = false;
     report.reshootNeeded = true;
   }

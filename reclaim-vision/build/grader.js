@@ -39,7 +39,7 @@ function rubricSummaryForPrompt() {
 }
 
 export const PROMPTS = {
-  grade: () => `You are a hardware refurbishment inspector grading a single donated electronic device from ONE photo, for a nonprofit that refurbishes computers to close the digital divide. Grade ONLY what is visible in the image — do not guess at internal components you cannot see.
+  grade: () => `You are a hardware refurbishment inspector grading a single donated electronic device from ONE photo, for a nonprofit that refurbishes computers to close the digital divide. Grade ONLY what is visible in the image: do not guess at internal components you cannot see.
 
 ${rubricSummaryForPrompt()}
 
@@ -48,14 +48,14 @@ Return a JSON object EXACTLY in this shape:
   "gradeClass": one of "A" | "B" | "C" | "Recycle",
   "confidence": number 0..1,
   "detectedIssues": [ { "type": one of the issue types above, "severity": "minor" | "major" | "blocking", "note": short phrase } ],
-  "evidence": "one sentence describing what you actually SEE in the photo that supports this grade — reference visible features only",
+  "evidence": "one sentence describing what you actually SEE in the photo that supports this grade, referencing visible features only",
   "reshootNeeded": true only if the photo is too blurry/dark/cropped to judge, else false
 }
 
 Rules:
 - The "evidence" must describe something actually visible in THIS image. Do not invent components or damage you cannot see.
-- If you see cracked glass, a swollen battery, corrosion, liquid stains, or mold, you MUST include it in detectedIssues — these are safety-critical.
-- Do NOT output a final refurbish/recycle decision — only the grade and the issues. The decision is computed separately from your observations.
+- If you see cracked glass, a swollen battery, corrosion, liquid stains, or mold, you MUST include it in detectedIssues: these are safety critical.
+- Do NOT output a final refurbish/recycle decision: only the grade and the issues. The decision is computed separately from your observations.
 - Return the JSON object only, no prose.`,
 };
 

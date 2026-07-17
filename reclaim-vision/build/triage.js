@@ -60,10 +60,11 @@ export function normalizeIssues(detectedIssues = []) {
  *
  * Logic (all derived from rubric.js grade defaults + issue floors):
  *   - Start from the grade's default triage (A/B/C → refurbish, Recycle → recycle).
- *   - If any hazardous blocking issue → recycle (unsafe to hand-harvest).
+ *   - If any HAZARDOUS issue (any severity) → recycle (unsafe to reuse or hand-harvest — e.g. corrosion
+ *     is only "major" but still hazardous, so it must not ship or be hand-harvested).
  *   - Else if any blocking issue → harvest (parts have value), unless the grade already says recycle.
- *   - Non-blocking issues never force a downgrade (cosmetic wear is what the A/B/C grade already encodes).
- *   - SAFETY RULE: whenever a blocking issue pushed us off "refurbish", flag safetyEnforced.
+ *   - Non-blocking, non-hazardous issues never force a downgrade (cosmetic wear is what A/B/C encodes).
+ *   - SAFETY RULE: whenever a blocking OR hazardous issue pushed us off "refurbish", flag safetyEnforced.
  *
  * @returns { decision, base, safetyEnforced, hazardous, worstSeverity, reasons:[] }
  */
@@ -73,7 +74,7 @@ export function decideTriage(gradeClass, normalizedIssues) {
   const reasons = [];
 
   const blocking = normalizedIssues.filter((i) => i.severity === 'blocking');
-  const hazardousBlocking = blocking.filter((i) => i.hazardous);
+  const hazardous = normalizedIssues.filter((i) => i.hazardous); // any severity — hazardous is unsafe regardless
   const worstSeverity = normalizedIssues.reduce((w, i) => maxSeverity(w, i.severity), 'minor');
 
   let decision = base;
@@ -82,9 +83,9 @@ export function decideTriage(gradeClass, normalizedIssues) {
     reasons.push(`Unrecognized grade "${gradeClass}" — defaulting to recycle for safety.`);
   }
 
-  if (hazardousBlocking.length) {
+  if (hazardous.length) {
     decision = 'recycle';
-    reasons.push(`Hazardous blocking defect (${hazardousBlocking.map((i) => i.type).join(', ')}) — route to materials/hazardous recovery, do not reuse or hand-harvest.`);
+    reasons.push(`Hazardous defect (${hazardous.map((i) => i.type).join(', ')}) — route to materials/hazardous recovery, do not reuse or hand-harvest.`);
   } else if (blocking.length) {
     if (base === 'recycle') {
       decision = 'recycle';
@@ -97,17 +98,17 @@ export function decideTriage(gradeClass, normalizedIssues) {
     reasons.push(`No blocking defects; decision follows grade ${gradeClass} → ${base}.`);
   }
 
-  // The safety guarantee, made explicit: did a blocking defect override a would-be refurbish?
-  const safetyEnforced = base === 'refurbish' && decision !== 'refurbish' && blocking.length > 0;
+  // The safety guarantee, made explicit: did a blocking OR hazardous defect override a would-be refurbish?
+  const safetyEnforced = base === 'refurbish' && decision !== 'refurbish' && (blocking.length > 0 || hazardous.length > 0);
   if (safetyEnforced) {
-    reasons.push('SAFETY RULE ENFORCED: a blocking defect was present, so this device was NOT graded "refurbish" regardless of cosmetic grade.');
+    reasons.push('SAFETY RULE ENFORCED: a blocking or hazardous defect was present, so this device was NOT graded "refurbish" regardless of cosmetic grade.');
   }
 
   return {
     decision,
     base,
     safetyEnforced,
-    hazardous: hazardousBlocking.length > 0,
+    hazardous: hazardous.length > 0,
     worstSeverity,
     reasons,
   };
@@ -175,15 +176,15 @@ export function verifyGrade(gradeResult) {
  */
 export function applyOverride(verified, desiredDecision) {
   if (verified.reshootNeeded) {
-    return { result: verified, applied: false, blocked: false, message: 'Nothing to override — re-shoot the photo first.' };
+    return { result: verified, applied: false, blocked: false, message: 'Nothing to override: reshoot the photo first.' };
   }
-  const hasBlocking = verified.issues.some((i) => i.severity === 'blocking');
-  if (desiredDecision === 'refurbish' && hasBlocking) {
+  const hasBlockingOrHazard = verified.issues.some((i) => i.severity === 'blocking' || i.hazardous);
+  if (desiredDecision === 'refurbish' && hasBlockingOrHazard) {
     return {
       result: verified,
       applied: false,
       blocked: true,
-      message: 'Override blocked: this device has a blocking defect, so it cannot be marked "refurbish." The safety rule holds even for a human override.',
+      message: 'Override blocked: this device has a blocking or hazardous defect, so it cannot be marked "refurbish." The safety rule holds even for a human override.',
     };
   }
   return {

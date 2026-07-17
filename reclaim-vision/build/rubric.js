@@ -29,7 +29,7 @@ export const SEVERITY_ORDER = ['minor', 'major', 'blocking'];
 export const RUBRIC = {
   version: '1.0.0',
   standard: {
-    name: 'ReClaim coarse refurbishment grade — grounded in industry A/B/C cosmetic tiers + SERI R2v3 reuse rules',
+    name: 'ReClaim coarse refurbishment grade: grounded in industry A/B/C cosmetic tiers + SERI R2v3 reuse rules',
     basis: ['Dell Refurbished cosmetic grades', 'CompuCycle cosmetic/functional grading', 'Reboot IT', 'SERI R2v3 (reuse hierarchy + Appendix B data sanitization)'],
     note: 'Portfolio artifact synthesizing public standards; not an official certification. See research/refurb-grading-standards.md for sources.',
     accessed: '2026-07-13',
@@ -43,15 +43,15 @@ export const RUBRIC = {
   gradeClasses: [
     {
       class: 'A',
-      label: 'Excellent — near-mint',
-      definition: 'Near-new appearance: no visible scratches, dents, or cracks on screen or housing. All ports/keys intact. Deploy-ready after a standard data wipe.',
+      label: 'Excellent, near mint',
+      definition: 'Near new appearance: no visible scratches, dents, or cracks on screen or housing. All ports/keys intact. Deploy ready after a standard data wipe.',
       cosmetic: 'No visible wear to minimal light marks.',
       triage: 'refurbish',
       source: 'Dell Grade A / CompuCycle C6–C8 / Reboot IT Grade A',
     },
     {
       class: 'B',
-      label: 'Good — light wear',
+      label: 'Good, light wear',
       definition: 'Obvious but minor cosmetic wear: light scratches, a few small dents/scuffs, some key shine. All hardware functional. Fully reusable.',
       cosmetic: 'Light scratches, 1–3 small dents, readable keys.',
       triage: 'refurbish',
@@ -59,7 +59,7 @@ export const RUBRIC = {
     },
     {
       class: 'C',
-      label: 'Fair — heavy wear',
+      label: 'Fair, heavy wear',
       definition: 'Heavy cosmetic wear: multiple scratches/dents, discoloration, possibly worn or missing trim. Hardware still functional. Lowest reusable tier (budget/backup use).',
       cosmetic: 'Multiple scratches/dents, faded keys, minor non-structural trim loss.',
       triage: 'refurbish',
@@ -67,8 +67,8 @@ export const RUBRIC = {
     },
     {
       class: 'Recycle',
-      label: 'Materials recovery — not reusable',
-      definition: 'Inoperable or unsafe to reuse: major hardware failure, shattered/unrepairable display, hazardous condition, or a device whose data-bearing media cannot be sanitized. Route to parts harvest or materials recovery, not resale.',
+      label: 'Materials recovery, not reusable',
+      definition: 'Inoperable or unsafe to reuse: major hardware failure, shattered/unrepairable display, hazardous condition, or a device whose data bearing media cannot be sanitized. Route to parts harvest or materials recovery, not resale.',
       cosmetic: 'Structural damage: cracked casing/screen, missing major components.',
       triage: 'recycle',
       source: 'SERI R2v3 (reuse-first; Appendix B sanitization) / CompuCycle C1–C2 "for materials recovery"',
@@ -81,16 +81,16 @@ export const RUBRIC = {
    * the model reports. `hazardous:true` means the device is unsafe to hand-harvest → recycle whole.
    */
   issueTypes: [
-    { type: 'cracked-screen',        label: 'Cracked / shattered screen',   minSeverity: 'blocking', hazardous: false, note: 'Display integrity gone; not deploy-ready. Salvageable for parts.' },
-    { type: 'missing-drive',         label: 'Storage drive missing',         minSeverity: 'major',    hazardous: false, note: 'No boot media; harvestable, but cannot ship as-is.' },
+    { type: 'cracked-screen',        label: 'Cracked / shattered screen',   minSeverity: 'blocking', hazardous: false, note: 'Display integrity gone; not deploy ready. Salvageable for parts.' },
+    { type: 'missing-drive',         label: 'Storage drive missing',         minSeverity: 'major',    hazardous: false, note: 'No boot media; harvestable, but cannot ship as is.' },
     { type: 'missing-ram',           label: 'RAM missing',                   minSeverity: 'major',    hazardous: false, note: 'Incomplete; add RAM to refurbish or harvest.' },
     { type: 'missing-component',     label: 'Major component missing/broken', minSeverity: 'blocking', hazardous: false, note: 'Keyboard, board connector, or similar critical part gone.' },
     { type: 'dead-board',            label: 'No power / dead logic board',   minSeverity: 'blocking', hazardous: false, note: 'Core failure; harvest usable parts.' },
-    { type: 'data-sanitization-fail',label: 'Drive cannot be wiped',         minSeverity: 'blocking', hazardous: true,  note: 'R2v3 Appendix B: data-bearing media that cannot be sanitized must be destroyed, not reused.' },
-    { type: 'swelling-battery',      label: 'Swollen / damaged battery',     minSeverity: 'blocking', hazardous: true,  note: 'Fire risk. Do not reuse or hand-harvest; route to hazardous recovery.' },
+    { type: 'data-sanitization-fail',label: 'Drive cannot be wiped',         minSeverity: 'blocking', hazardous: true,  note: 'R2v3 Appendix B: data bearing media that cannot be sanitized must be destroyed, not reused.' },
+    { type: 'swelling-battery',      label: 'Swollen / damaged battery',     minSeverity: 'blocking', hazardous: true,  note: 'Fire risk. Do not reuse or hand harvest; route to hazardous recovery.' },
     { type: 'corrosion',             label: 'Corrosion',                     minSeverity: 'major',    hazardous: true,  note: 'Contact/board corrosion; unreliable and potentially hazardous.' },
     { type: 'liquid-damage',         label: 'Liquid damage',                 minSeverity: 'blocking', hazardous: true,  note: 'Internal corrosion likely; unsafe/unreliable to reuse.' },
-    { type: 'mold',                  label: 'Mold / contamination',          minSeverity: 'blocking', hazardous: true,  note: 'Biohazard; do not hand-handle for reuse.' },
+    { type: 'mold',                  label: 'Mold / contamination',          minSeverity: 'blocking', hazardous: true,  note: 'Biohazard; do not handle by hand for reuse.' },
     { type: 'dented-chassis',        label: 'Dented chassis',                minSeverity: 'minor',    hazardous: false, note: 'Cosmetic unless structural.' },
     { type: 'scratches',             label: 'Surface scratches',             minSeverity: 'minor',    hazardous: false, note: 'Cosmetic wear only.' },
     { type: 'worn-keys',             label: 'Worn / faded keys',             minSeverity: 'minor',    hazardous: false, note: 'Cosmetic; keys still functional.' },
