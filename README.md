@@ -71,8 +71,10 @@ ROI from sensor data). This repo will grow as each ships.
 
 ## About / contact
 
-Built by **Keaton Taliaferro** — hard-tech background (semiconductors, materials science, electrical),
-building AI tools for nonprofits.
+Built by **Keaton Taliaferro**. Six years in hard tech: two years characterizing custom electronics at
+board level, then four years on production critical semiconductor equipment in a live fab, where I led
+the doping design of experiments program that became process engineering's reference going forward. Now
+on a Master Electrician track, building AI tools for nonprofits.
 
 - Email: [scholarkeaton@protonmail.com](mailto:scholarkeaton@protonmail.com)
 - GitHub: [@skeeter-spec](https://github.com/skeeter-spec)
