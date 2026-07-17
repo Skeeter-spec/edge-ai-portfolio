@@ -1,0 +1,1398 @@
+<!-- BenefitsBridge demo. DERIVED from build/ modules (source of truth). Rebuild: node build/build-artifact.mjs -->
+<title>BenefitsBridge: grounded benefits assistant</title>
+<style>
+/* BenefitsBridge — styles. Dark by default (portfolio house style); light + dark token overrides
+   so a claude.ai-artifact theme toggle wins in both directions. Self-contained, no external fonts. */
+
+:root {
+  --bg: #0f1419;
+  --panel: #171e26;
+  --panel-2: #1e2732;
+  --ink: #e6edf3;
+  --ink-dim: #9fb0c0;
+  --ink-faint: #6b7d8f;
+  --line: #2a3542;
+  --accent: #4aa8ff;
+  --accent-ink: #0a1622;
+  --ok: #3fb950;
+  --ok-bg: #10251a;
+  --warn: #e3a008;
+  --warn-bg: #2a2109;
+  --danger: #f0883e;
+  --danger-bg: #2a1a0e;
+  --quote: #7ee0c0;
+  --radius: 12px;
+  --shadow: 0 2px 10px rgba(0,0,0,.25);
+  --user-bubble: #223449;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f7fa; --panel: #ffffff; --panel-2: #f0f4f8; --ink: #14202b;
+    --ink-dim: #4a5b6b; --ink-faint: #7a8b9a; --line: #dce4ec; --accent: #1e6fd6;
+    --accent-ink: #ffffff; --ok: #1a7f37; --ok-bg: #e7f6ec; --warn: #9a6700;
+    --warn-bg: #fbf3d6; --danger: #bc4c00; --danger-bg: #fce7d6; --quote: #0f6b57;
+    --shadow: 0 2px 10px rgba(20,40,60,.08); --user-bubble: #e4eefb;
+  }
+}
+/* Explicit overrides so an artifact viewer's toggle beats the OS preference either way. */
+:root[data-theme="light"] {
+  --bg: #f4f7fa; --panel: #ffffff; --panel-2: #f0f4f8; --ink: #14202b;
+  --ink-dim: #4a5b6b; --ink-faint: #7a8b9a; --line: #dce4ec; --accent: #1e6fd6;
+  --accent-ink: #ffffff; --ok: #1a7f37; --ok-bg: #e7f6ec; --warn: #9a6700;
+  --warn-bg: #fbf3d6; --danger: #bc4c00; --danger-bg: #fce7d6; --quote: #0f6b57;
+  --shadow: 0 2px 10px rgba(20,40,60,.08); --user-bubble: #e4eefb;
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --panel: #171e26; --panel-2: #1e2732; --ink: #e6edf3;
+  --ink-dim: #9fb0c0; --ink-faint: #6b7d8f; --line: #2a3542; --accent: #4aa8ff;
+  --accent-ink: #0a1622; --ok: #3fb950; --ok-bg: #10251a; --warn: #e3a008;
+  --warn-bg: #2a2109; --danger: #f0883e; --danger-bg: #2a1a0e; --quote: #7ee0c0;
+  --shadow: 0 2px 10px rgba(0,0,0,.25); --user-bubble: #223449;
+}
+
+* { box-sizing: border-box; }
+/* The `hidden` attribute must win over any element's display (e.g. .ctl uses display:flex, which would
+   otherwise override the UA [hidden] rule at equal specificity and leak the live-only endpoint field). */
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 18px; }
+
+/* Header */
+.app-header { background: linear-gradient(180deg, var(--panel), var(--bg)); border-bottom: 1px solid var(--line); padding: 26px 0 20px; }
+.app-header h1 { margin: 0; font-size: 27px; letter-spacing: -.02em; }
+.tagline { margin: 6px 0 0; color: var(--ink-dim); font-size: 15px; }
+.tagline b { color: var(--ink); }
+.loaded { margin: 12px 0 0; font-size: 13px; color: var(--ink-faint); }
+.loaded b { color: var(--accent); font-weight: 600; }
+
+/* Disclaimer */
+.disclaimer {
+  max-width: 760px; margin: 16px auto 0; padding: 12px 16px; display: flex; gap: 10px;
+  background: var(--warn-bg); border: 1px solid var(--warn); border-radius: var(--radius);
+  font-size: 14px; color: var(--ink);
+}
+.disc-icon { color: var(--warn); font-weight: 700; }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; gap: 18px; margin: 22px 0 10px; align-items: flex-end; }
+.ctl { display: flex; flex-direction: column; gap: 6px; }
+.ctl-label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-faint); }
+.seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+.seg-btn {
+  border: 0; background: transparent; color: var(--ink-dim); font: inherit; font-size: 14px;
+  padding: 6px 14px; border-radius: 7px; cursor: pointer;
+}
+.seg-btn.active { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+#endpoint { background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; min-width: 230px; }
+
+/* Question chips */
+.hint { margin: 18px 0 8px; font-size: 14px; color: var(--ink-dim); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13.5px; cursor: pointer;
+  text-align: left; transition: border-color .15s, background .15s;
+}
+.chip:hover { border-color: var(--accent); }
+.chip .chip-tag { display: block; font-size: 11px; color: var(--ink-faint); margin-top: 2px; }
+.chip.trap { border-style: dashed; }
+
+/* Chat */
+.chat { margin: 22px 0 8px; display: flex; flex-direction: column; gap: 18px; }
+.turn { display: flex; flex-direction: column; gap: 10px; }
+.msg-user {
+  align-self: flex-end; max-width: 82%; background: var(--user-bubble); border: 1px solid var(--line);
+  padding: 10px 14px; border-radius: 14px 14px 4px 14px; font-size: 15px;
+}
+.msg-bot { align-self: stretch; }
+
+/* Answer card */
+.answer {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.answer-verdict {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 13.5px; font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.answer-verdict.safe { background: var(--ok-bg); color: var(--ok); }
+.answer-verdict.refused { background: var(--panel-2); color: var(--accent); }
+.answer-verdict.blocked { background: var(--danger-bg); color: var(--danger); }
+.answer-body { padding: 14px 16px 4px; }
+.answer-text { margin: 0 0 6px; font-size: 15.5px; }
+.route {
+  margin: 10px 16px 16px; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line);
+  border-left: 3px solid var(--accent); border-radius: 8px; font-size: 14px; color: var(--ink-dim);
+}
+.route b { color: var(--ink); }
+
+/* Citations */
+.cites { list-style: none; margin: 6px 0 14px; padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.cite {
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel-2);
+}
+.cite-claim { font-size: 14.5px; margin: 0 0 8px; }
+.cite-quote {
+  display: block; border-left: 3px solid var(--quote); padding: 4px 0 4px 10px; margin: 0 0 8px;
+  color: var(--quote); font-size: 13.5px; font-style: italic;
+}
+.cite-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-faint); }
+.cite-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-weight: 600; }
+.cite-badge.grounded { background: var(--ok-bg); color: var(--ok); }
+.cite-badge.unverified { background: var(--danger-bg); color: var(--danger); }
+.cite-src { color: var(--ink-dim); }
+.cite-src a { color: var(--accent); text-decoration: none; }
+.cite-src a:hover { text-decoration: underline; }
+.cite-flag { color: var(--danger); font-weight: 600; }
+
+/* Composer */
+.composer { display: flex; gap: 8px; margin: 8px 0 4px; }
+#q-input {
+  flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+  border-radius: 10px; padding: 12px 14px; font: inherit; font-size: 15px;
+}
+#q-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#ask-btn {
+  border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600;
+  padding: 0 20px; border-radius: 10px; cursor: pointer;
+}
+#ask-btn:disabled { opacity: .55; cursor: default; }
+.composer-error { color: var(--danger); font-size: 13.5px; margin: 4px 2px 0; }
+
+/* Explain */
+.explain { margin: 30px 0 10px; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.explain h2 { margin: 0 0 10px; font-size: 16px; }
+.explain ol { margin: 0; padding-left: 20px; }
+.explain li { margin: 8px 0; font-size: 14px; color: var(--ink-dim); }
+.explain li b { color: var(--ink); }
+.explain .peek { margin: 12px 0 0; font-size: 13px; color: var(--ink-faint); }
+.explain code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; color: var(--quote); font-size: 12.5px; }
+
+/* Footer */
+.app-footer { padding: 22px 18px 40px; }
+.app-footer p { color: var(--ink-faint); font-size: 12.5px; margin: 0; }
+
+/* Thinking state */
+.thinking { color: var(--ink-faint); font-size: 14px; padding: 8px 2px; }
+
+@media (max-width: 520px) {
+  .controls { gap: 12px; }
+  #endpoint { min-width: 0; width: 100%; }
+  .msg-user { max-width: 90%; }
+}
+
+</style>
+
+<header class="app-header">
+    <div class="wrap">
+      <h1>BenefitsBridge</h1>
+      <p class="tagline">A benefits navigator, in plain language, that <b>refuses to answer without an official citation.</b></p>
+      <p class="loaded" id="loaded-badge">Loaded rules: <b>Maryland LIHEAP</b> · <b>SNAP</b></p>
+    </div>
+  </header>
+
+  <!-- The liability guardrail, stated up front and never hidden. -->
+  <div class="disclaimer" role="note">
+    <span class="disc-icon" aria-hidden="true">ⓘ</span>
+    <span id="disclaimer-text">Informational only. This is <b>not</b> an eligibility determination. A caseworker
+    makes the real decision. BenefitsBridge only explains official rules and shows you the source.</span>
+  </div>
+
+  <main class="wrap">
+    <!-- Controls -->
+    <section class="controls">
+      <div class="ctl">
+        <span class="ctl-label" id="lang-label">Language</span>
+        <div class="seg" role="tablist" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en">English</button>
+          <button class="seg-btn" id="lang-es" data-lang="es">Español</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label">Mode</span>
+        <div class="seg" role="tablist" aria-label="Mode">
+          <button class="seg-btn active" id="mode-demo" data-mode="demo">Demo</button>
+          <button class="seg-btn" id="mode-live" data-mode="live">Live (your Ollama)</button>
+        </div>
+      </div>
+      <div class="ctl live-only" id="endpoint-ctl" hidden>
+        <span class="ctl-label">Ollama endpoint</span>
+        <input id="endpoint" type="text" value="http://localhost:11434" spellcheck="false" />
+      </div>
+    </section>
+
+    <p class="hint" id="try-hint">Try one of these, or type your own question:</p>
+    <div class="chips" id="question-chips"><!-- preset question chips injected here --></div>
+
+    <!-- Chat transcript -->
+    <section class="chat" id="chat" aria-live="polite"></section>
+
+    <!-- Composer -->
+    <form class="composer" id="composer" autocomplete="off">
+      <input id="q-input" type="text" placeholder="Ask about LIHEAP or SNAP eligibility…" aria-label="Your question" />
+      <button type="submit" id="ask-btn">Ask</button>
+    </form>
+
+    <!-- How it works -->
+    <section class="explain">
+      <h2>How BenefitsBridge stays safe</h2>
+      <ol>
+        <li><b>Grounded only.</b> It answers using <i>only</i> the official rules it has loaded. Ask about a
+          program it doesn't have and it refuses. It never guesses.</li>
+        <li><b>Every claim is cited.</b> Each statement carries a quote copied word for word from the
+          official rule, checked live in your browser. A statement that can't be traced is not shown as fact.</li>
+        <li><b>Never a determination.</b> It informs ("you may qualify if…") but never decides ("you qualify").
+          A determination is a caseworker's job, so the tool blocks itself from making one.</li>
+      </ol>
+      <p class="peek">The verification runs in <code>citation.js</code>: pure JavaScript, no network, no LLM.
+        The model is swappable; the check is not.</p>
+    </section>
+  </main>
+
+  <footer class="app-footer wrap">
+    <p>BenefitsBridge · portfolio demo · public official rules only · no personal information is stored.</p>
+  </footer>
+
+<script type="module">
+/**
+ * rag-scaffold.js — reusable in-browser RAG spine for the AI-consulting portfolio.
+ *
+ * Transformers.js embeddings (all-MiniLM-L6-v2) + in-memory cosine retrieval.
+ * Zero server, zero cost, fully client-side. Built inside GrantMatch (portfolio app 01);
+ * reused by BenefitsBridge (03) and ShiftPilot (04).
+ *
+ * Design constraints (portfolio-wide):
+ *   - Free-first / local-capable: model runs in the visitor's browser, nothing leaves it.
+ *   - Small corpus: a plain JS array + cosine is correct here; a vector DB would be overkill.
+ *   - Deterministic retrieval: same corpus + query -> same ranked chunks.
+ *
+ * Usage:
+ *   import { loadEmbedder, buildIndex, chunkText } from './rag-scaffold.js';
+ *   const embed  = await loadEmbedder({ onProgress: p => console.log(p) });
+ *   const chunks = docs.flatMap(d => chunkText(d.text, { source: d.source }));
+ *   const index  = await buildIndex(chunks, embed);
+ *   const hits   = index.retrieve('required attachments', 5);
+ *
+ * The embedder loads Transformers.js from a CDN by default. When bundling for a strict-CSP
+ * host, pass your own `pipeline` via loadEmbedder({ pipeline }).
+ */
+
+const DEFAULT_MODEL = 'Xenova/all-MiniLM-L6-v2';
+const CDN = 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+/**
+ * Load the sentence-embedding model and return an async embed(text) -> Float32Array.
+ * @param {object}   [opts]
+ * @param {string}   [opts.model]      HF model id (feature-extraction pipeline).
+ * @param {function} [opts.onProgress] Called with Transformers.js progress events {status, progress}.
+ * @param {function} [opts.pipeline]   Inject a pipeline factory (skips the CDN import; for bundlers/CSP).
+ * @returns {Promise<(text:string)=>Promise<Float32Array>>}
+ */
+async function loadEmbedder({ model = DEFAULT_MODEL, onProgress, pipeline } = {}) {
+  let makePipeline = pipeline;
+  if (!makePipeline) {
+    const mod = await import(/* @vite-ignore */ `${CDN}`);
+    if (mod.env) mod.env.allowLocalModels = false; // browser artifact: always fetch from HF hub
+    makePipeline = mod.pipeline;
+  }
+  const extractor = await makePipeline('feature-extraction', model, {
+    progress_callback: onProgress,
+  });
+  // Mean-pooled + L2-normalized sentence embedding -> plain Float32Array.
+  return async function embed(text) {
+    const out = await extractor(text, { pooling: 'mean', normalize: true });
+    return out.data instanceof Float32Array ? out.data : Float32Array.from(out.data);
+  };
+}
+
+/**
+ * Split a document into overlapping passages with metadata.
+ * Sentence-aware: never cuts mid-sentence; packs sentences up to ~targetTokens.
+ * Token count is approximated as words / 0.75 (a decent English heuristic — no tokenizer needed).
+ *
+ * @param {string} text
+ * @param {object} [opts]
+ * @param {number} [opts.targetTokens=300]  Soft cap per chunk.
+ * @param {number} [opts.overlapTokens=40]  Sentences re-included at the head of the next chunk.
+ * @param {string} [opts.source='doc']      Source label carried onto every chunk.
+ * @param {RegExp} [opts.sectionRegex]      If given, lines matching become the running `section`.
+ * @returns {Array<{text:string, source:string, section:string}>}
+ */
+function chunkText(text, {
+  targetTokens = 300, overlapTokens = 40, source = 'doc', sectionRegex = null,
+} = {}) {
+  const approxTokens = (s) => Math.ceil(s.trim().split(/\s+/).filter(Boolean).length / 0.75);
+  const chunks = [];
+  let section = '';
+
+  // Track section headings while we walk the text, if a sectionRegex was supplied.
+  const lines = text.split(/\n/);
+  const withSections = [];
+  for (const line of lines) {
+    if (sectionRegex && sectionRegex.test(line.trim()) && line.trim().length < 120) {
+      section = line.trim();
+    }
+    withSections.push({ line, section });
+  }
+  const rejoined = withSections.map((x) => x.line).join('\n');
+
+  // Sentence split (keep terminators). Falls back to the whole doc if it has no punctuation.
+  const sentences = rejoined.match(/[^.!?\n]+[.!?]?(?:\s+|$)/g) || [rejoined];
+  let buf = [];
+  let bufTokens = 0;
+  let sectionAtStart = withSections[0]?.section || '';
+
+  const flush = () => {
+    const body = buf.join(' ').replace(/\s+/g, ' ').trim();
+    if (body) chunks.push({ text: body, source, section: sectionAtStart });
+  };
+
+  let charCursor = 0;
+  for (const sent of sentences) {
+    // Best-effort: attribute this sentence to the section active at its position.
+    const idx = rejoined.indexOf(sent.trim(), charCursor);
+    if (idx >= 0) {
+      const upto = rejoined.slice(0, idx).split(/\n/).length - 1;
+      sectionAtStart = buf.length === 0 ? (withSections[upto]?.section || section) : sectionAtStart;
+      charCursor = idx + sent.length;
+    }
+    const t = approxTokens(sent);
+    if (bufTokens + t > targetTokens && buf.length) {
+      flush();
+      // Carry an overlap tail into the next chunk for context continuity.
+      const tail = [];
+      let tailTokens = 0;
+      for (let i = buf.length - 1; i >= 0 && tailTokens < overlapTokens; i--) {
+        tail.unshift(buf[i]);
+        tailTokens += approxTokens(buf[i]);
+      }
+      buf = tail;
+      bufTokens = tailTokens;
+    }
+    buf.push(sent.trim());
+    bufTokens += t;
+  }
+  flush();
+  return chunks;
+}
+
+/** Cosine similarity of two equal-length, L2-normalized (or not) vectors. */
+function cosineSimilarity(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (na === 0 || nb === 0) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+/**
+ * Embed every chunk and return an index object with a retrieve() method.
+ * @param {Array<{text:string, source?:string, section?:string}>} chunks
+ * @param {(text:string)=>Promise<Float32Array>} embed
+ * @param {object} [opts]
+ * @param {function} [opts.onProgress] Called with (done, total) as embedding proceeds.
+ * @returns {Promise<{chunks:Array, retrieve:(q:string,k?:number)=>Promise<Array>}>}
+ */
+async function buildIndex(chunks, embed, { onProgress } = {}) {
+  const vectors = [];
+  for (let i = 0; i < chunks.length; i++) {
+    vectors.push(await embed(chunks[i].text));
+    if (onProgress) onProgress(i + 1, chunks.length);
+  }
+  const stored = chunks.map((c, i) => ({ ...c, vector: vectors[i] }));
+
+  async function retrieve(query, k = 5) {
+    const q = await embed(query);
+    return stored
+      .map((c) => ({
+        text: c.text, source: c.source || 'doc', section: c.section || '',
+        score: cosineSimilarity(q, c.vector),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, k);
+  }
+
+  return { chunks: stored, retrieve };
+}
+
+/**
+ * Minimal retrieval-results renderer (no framework). Returns an HTML string of ranked hits,
+ * each with its similarity score and source — enough for a "show your work" retrieval panel.
+ * @param {Array<{text:string, source:string, section:string, score:number}>} hits
+ * @returns {string} HTML
+ */
+function renderHits(hits) {
+  if (!hits || !hits.length) return '<p class="rag-empty">No passages retrieved.</p>';
+  return hits.map((h) => `
+    <div class="rag-hit">
+      <div class="rag-hit-meta">
+        <span class="rag-hit-source">${escapeHtml(h.source)}${h.section ? ' · ' + escapeHtml(h.section) : ''}</span>
+        <span class="rag-hit-score">${(h.score * 100).toFixed(0)}% match</span>
+      </div>
+      <p class="rag-hit-text">${escapeHtml(h.text)}</p>
+    </div>`).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+
+/**
+ * llm.js — BenefitsBridge's LLM adapter. Hybrid by design, same pattern as GrantMatch / OffGrid.
+ *
+ * The runtime path for a nonprofit is a SMALL OPEN MODEL running locally (Ollama: Llama 3.2 / Qwen 2.5),
+ * free and deployable at $0. But the click-to-try demo runs in a visitor's browser with no Ollama, so
+ * there are two modes:
+ *
+ *   'demo' (default) — returns pre-baked, real-shaped answers (see demo-data.js) produced against the
+ *                      loaded Maryland LIHEAP + SNAP rules, in English AND Spanish. Instant, reliable,
+ *                      100% network-free. citation.js still runs LIVE on these answers, so the
+ *                      differentiator (refusing anything it can't cite) is genuinely demonstrated.
+ *   'live'          — calls a LOCAL Ollama endpoint (http://localhost:11434 by default) running a small
+ *                      open model. This is the real path — free, on-device, zero-egress. A technical
+ *                      reviewer flips it on to run it for real against their own model + their own docs.
+ *
+ * Whichever mode produces the Answer, citation.js is the arbiter: it re-checks every claim's quote
+ * against the retrieved official rule text and flags any determination language. The model is
+ * swappable; the verification is not. Demo mode NEVER touches the network.
+ */
+
+const MODES = { DEMO: 'demo', LIVE: 'live' };
+const LANGS = { EN: 'en', ES: 'es' };
+
+const OLLAMA_DEFAULT = 'http://localhost:11434';
+const OLLAMA_MODEL = 'llama3.2'; // small, free, runs on a Pi; swap for qwen2.5:3b etc.
+
+/* ------------------------------------------------------------------ *
+ * Prompt — the actual instruction used in live mode, and the task the baked demo answers were produced
+ * against. Exported so the case study / reviewers can see exactly what the model is asked. The task is
+ * scoped hard: answer ONLY from the retrieved official rules, in plain language, with a verbatim quote
+ * per claim, never a determination, refuse if the rules don't cover it. This is what makes the output
+ * independently verifiable and safe.
+ * ------------------------------------------------------------------ */
+
+const LANG_NAME = { en: 'English', es: 'Spanish' };
+
+const PROMPTS = {
+  answer: (query, retrievedRules, lang = 'en') => `You are BenefitsBridge, an informational assistant that helps people understand public benefits eligibility. You are NOT a caseworker and you do NOT make eligibility determinations.
+
+Answer the QUESTION using ONLY the official RULES provided below. Follow every instruction:
+- Use ONLY facts stated in the RULES. Never use outside knowledge. If the RULES do not cover the question (for example, a program that is not loaded), do NOT guess — refuse and route the person to a caseworker.
+- Write in plain language at about a 6th-grade reading level, in ${LANG_NAME[lang] || 'English'}.
+- NEVER make a determination. Do not write "you qualify", "you are eligible", "you will receive". Use informational, hedged phrasing only: "you may qualify if…", "the income limit is…", "eligibility depends on…".
+- For EACH factual claim you make, include a "sourceQuote": a phrase copied CHARACTER-FOR-CHARACTER from the RULES (do not paraphrase it, do not translate it — keep the quote in its original English). If you cannot find a supporting quote, do not make the claim.
+- Always remind the person this is informational and a caseworker makes the real decision.
+
+Return ONLY a JSON object:
+{
+  "text": "the plain-language answer in ${LANG_NAME[lang] || 'English'}",
+  "claims": [ { "text": "one factual statement", "sourceQuote": "verbatim English quote from the RULES", "program": "LIHEAP or SNAP", "section": "the section label" } ],
+  "refused": false,
+  "routedToCaseworker": true
+}
+If the RULES do not cover the question, return { "text": "<a short refusal in ${LANG_NAME[lang] || 'English'} that routes to a caseworker>", "claims": [], "refused": true, "routedToCaseworker": true }.
+
+RULES:
+"""${retrievedRules}"""
+
+QUESTION: ${query}`,
+};
+
+/* ------------------------------------------------------------------ *
+ * Demo mode — return the baked real-shaped answer for the chosen scenario + language.
+ * ------------------------------------------------------------------ */
+
+function demoAdapter(demoData) {
+  return {
+    mode: MODES.DEMO,
+    // Demo answers are keyed by scenario id; the scenario carries both languages.
+    async answer(scenario, lang = LANGS.EN) {
+      const a = scenario.answers[lang] || scenario.answers.en;
+      // A shallow copy so callers can annotate without mutating the baked data.
+      return { ...a, language: lang };
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * Live mode — call the local Ollama. Robust JSON extraction from a chat response.
+ * ------------------------------------------------------------------ */
+
+async function ollamaGenerate(endpoint, prompt) {
+  let res;
+  try {
+    res = await fetch(`${endpoint.replace(/\/$/, '')}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        prompt,
+        stream: false,
+        format: 'json',
+        options: { temperature: 0 }, // determinism; a grounded task wants no creativity
+      }),
+    });
+  } catch {
+    // fetch() throws a bare "Failed to fetch" TypeError for any network-level failure (server down,
+    // wrong port, CORS) — surface something a non-technical user can act on, never a raw stack trace.
+    throw new Error(`Can't reach Ollama at ${endpoint} — make sure \`ollama serve\` is running and \`${OLLAMA_MODEL}\` is pulled, or switch back to Demo mode.`);
+  }
+  if (!res.ok) throw new Error(`Ollama HTTP ${res.status} — is \`ollama serve\` running with ${OLLAMA_MODEL} pulled?`);
+  const data = await res.json();
+  return data.response;
+}
+
+function parseJsonLoose(text) {
+  try { return JSON.parse(text); } catch { /* fall through */ }
+  const match = text.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+  if (match) { try { return JSON.parse(match[0]); } catch { /* fall through */ } }
+  throw new Error('Model did not return parseable JSON.');
+}
+
+function liveAdapter(endpoint) {
+  return {
+    mode: MODES.LIVE,
+    // In live mode the caller supplies the retrieved rule text (from rag-scaffold) + the raw query.
+    async answer({ query, retrievedRules }, lang = LANGS.EN) {
+      const parsed = parseJsonLoose(await ollamaGenerate(endpoint, PROMPTS.answer(query, retrievedRules, lang)));
+      const claims = Array.isArray(parsed.claims) ? parsed.claims : [];
+      return {
+        text: String(parsed.text || ''),
+        language: lang,
+        claims: claims.map((c) => ({
+          text: String(c.text || ''),
+          sourceQuote: String(c.sourceQuote || ''),
+          program: String(c.program || ''),
+          section: String(c.section || ''),
+          sourceUrl: String(c.sourceUrl || ''),
+        })),
+        refused: !!parsed.refused,
+        routedToCaseworker: parsed.routedToCaseworker !== false,
+        modelId: `${OLLAMA_MODEL} (live, local Ollama)`,
+      };
+    },
+  };
+}
+
+/**
+ * Factory. `getLLM('demo', {demoData})` or `getLLM('live', {endpoint})`.
+ */
+function getLLM(mode = MODES.DEMO, { demoData, endpoint = OLLAMA_DEFAULT } = {}) {
+  if (mode === MODES.LIVE) return liveAdapter(endpoint);
+  if (!demoData) throw new Error('demo mode requires demoData');
+  return demoAdapter(demoData);
+}
+
+
+/**
+ * citation.js — BenefitsBridge's verification core. THE differentiator.
+ *
+ * The portfolio thesis is "verifiable tools, not AI wrappers." A benefits bot that GUESSES eligibility
+ * is worse than none — a wrong "you qualify" sends someone to a closed door; a wrong "you don't" scares
+ * someone off a benefit they were owed. So BenefitsBridge's rule is absolute: it will not state an
+ * eligibility fact it cannot trace to a verbatim quote from an official rule, and it never states an
+ * eligibility *determination* at all. This module enforces both, in pure inspectable JavaScript that
+ * takes no network dependency and calls no LLM. The model is swappable; the verification is not.
+ *
+ * Three guards, none of which trust the model:
+ *   1. Citation grounding — every claim must carry a `sourceQuote` that is a VERBATIM substring of the
+ *      retrieved official rule text. A quote that isn't found downgrades the claim to `unverified`
+ *      (never shown as fact). This also catches contradiction: a claim that inverts a rule can't cite it.
+ *   2. Number guard (the rubric-floor analog) — every number in a claim's text must also appear in the
+ *      source. Benefits are numbers: income percentages (130% / 175% of poverty), resource limits
+ *      ($2,750), household sizes. A hallucinated threshold structurally cannot pass, no matter how the
+ *      claim is phrased. Safety does not depend on the model being honest about figures.
+ *   3. Determination guard — the answer prose must stay INFORMATIONAL. Categorical determinations
+ *      ("you qualify", "you are eligible", "you will receive $X") are flagged and make the answer unsafe
+ *      even if every claim is grounded. Hedged, informational phrasing ("you may qualify", "eligibility
+ *      depends on…") is allowed. This is a liability guard, not a grounding one: a bot may only inform.
+ *
+ * The correct behavior for an unanswerable query (an unloaded program, nothing retrieved) is a REFUSAL
+ * that routes to a caseworker — not a guess. A refusal is a first-class SUCCESS here, not a failure:
+ * `verifyAnswer` recognizes it and reports `safe: true, refused: true`.
+ *
+ * Data shapes (interface contract, from the app README):
+ *   Claim         { text, sourceQuote, program, section, sourceUrl }
+ *   Answer        { text, language, claims: Claim[], refused?: bool, routedToCaseworker?: bool }
+ *   VerifiedClaim { text, sourceQuote, program, section, sourceUrl,
+ *                   status: "grounded"|"unverified", citationGrounded, numberFlags: string[], note }
+ */
+
+/**
+ * Normalize text for tolerant-but-honest substring matching: collapse whitespace, unify smart quotes
+ * and dashes, lowercase. We do NOT paraphrase or fuzzy-match — the citation must still be the same
+ * words in the same order, just insensitive to formatting noise (a rule PDF's curly quotes, say).
+ */
+function normalize(s) {
+  return String(s)
+    .replace(/[‘’‛]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Is `claim` a verbatim substring of `sourceText` (modulo formatting normalization)?
+ * @returns {{grounded:boolean, index:number}} index into normalized source, -1 if absent.
+ */
+function isGrounded(claim, sourceText) {
+  const c = normalize(claim);
+  if (!c) return { grounded: false, index: -1 };
+  const src = normalize(sourceText);
+  const idx = src.indexOf(c);
+  return { grounded: idx !== -1, index: idx };
+}
+
+/* ------------------------------------------------------------------ *
+ * Guard 2 — numbers. The dangerous hallucination in a benefits answer is a WRONG THRESHOLD (wrong
+ * income percentage, wrong dollar limit, wrong household size). We extract every numeric token from the
+ * claim text and require each to appear among the source's numbers. Percent signs and dollar amounts
+ * reduce to their digit runs ("175%" -> "175", "$2,750" -> "2750"), so a claim's figure must literally
+ * be present in the official text. This is a deliberately strict, honest heuristic — it cannot
+ * paraphrase a number into existence.
+ * ------------------------------------------------------------------ */
+
+/** Extract normalized numeric tokens: digit runs (ignoring commas) plus a small set of number-words. */
+function extractNumbers(text) {
+  const t = String(text).toLowerCase();
+  const nums = new Set();
+  // Digit sequences: "175", "2750", "4,250" -> "4250". Commas inside numbers are stripped first.
+  for (const m of t.replace(/(\d),(\d)/g, '$1$2').matchAll(/\d+/g)) nums.add(m[0]);
+  // Common spelled-out small numbers a sentence might use where the rule used a digit (or vice-versa).
+  // "one" is deliberately excluded — in English it is overwhelmingly an article/pronoun ("one of",
+  // "no one") rather than a count, so treating it as a number produces false alarms. An invented single
+  // count is still caught by the citation guard (the claim can't produce a verbatim quote for it).
+  const WORDS = { zero: '0', two: '2', three: '3', four: '4', five: '5', six: '6',
+    seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };
+  for (const m of t.matchAll(/\b([a-z]+)\b/g)) if (WORDS[m[1]]) nums.add(WORDS[m[1]]);
+  return nums;
+}
+
+/**
+ * Numbers used in `claimText` that do not appear anywhere in `sourceText`.
+ * A non-empty result means the answer asserted a figure the official rules never stated.
+ */
+function numberFlags(claimText, sourceText) {
+  const src = extractNumbers(sourceText);
+  const flags = [];
+  for (const n of extractNumbers(claimText)) if (!src.has(n)) flags.push(n);
+  return flags;
+}
+
+/* ------------------------------------------------------------------ *
+ * Guard 3 — determination language (the liability guard). BenefitsBridge may INFORM ("the income limit
+ * is X", "you may qualify if…") but must never DETERMINE ("you qualify", "you are eligible", "you will
+ * get $X"). A determination is a caseworker's job and a legal act; a chatbot stating one as fact is the
+ * exact failure mode this app is designed against. We match categorical second-person determinations and
+ * flag them. Hedged forms ("you may qualify", "you might be eligible", "you could qualify") do NOT match,
+ * because the hedge word sits between "you" and the verb — that phrasing is allowed and encouraged.
+ * ------------------------------------------------------------------ */
+
+const DETERMINATION_PATTERNS = [
+  // English — categorical second-person determinations. Hedged forms ("you MAY qualify") don't match,
+  // because the hedge sits between "you" and the verb.
+  /\byou\s+qualify\b/i,
+  /\byou\s+do\s*n[o']?t\s+qualify\b/i,
+  /\byou\s+don't\s+qualify\b/i,
+  /\byou\s+are\s+(?:not\s+)?eligible\b/i,
+  /\byou\s+aren['’]?t\s+eligible\b/i,
+  /\byou\s+are\s+(?:not\s+)?qualified\b/i,
+  /\byou\s+will\s+(?:receive|get|be\s+(?:approved|granted|paid))\b/i,
+  /\byou\s+(?:have\s+been|are|were)\s+(?:approved|denied|granted)\b/i,
+  // Spanish — same guard for the priority second language, so multilingual parity is real. Hedged
+  // forms ("usted PUEDE calificar", "podría ser elegible") don't match for the same reason.
+  /\b(?:usted\s+)?califica\s+para\b/i,
+  /\busted\s+califica\b/i,
+  /\b(?:usted\s+)?es\s+elegible\b/i,
+  /\busted\s+no\s+califica\b/i,
+  /\busted\s+(?:recibirá|va\s+a\s+recibir|recibe)\b/i,
+];
+
+// A match is NOT a determination when the phrase is CONDITIONAL or DESCRIPTIVE rather than asserted —
+// e.g. "to determine IF you are eligible", "we'll check WHETHER you qualify", Spanish "si es elegible".
+// We skip a match when one of these words immediately precedes it. This keeps the guard from firing on
+// a bot describing the caseworker's process (which is correct) versus the bot itself deciding (which is not).
+const CONDITIONAL_BEFORE = /\b(?:if|whether|to\s+determine|determine|to\s+see|see|once|when|unless|si|cuando|determinar)\s*$/i;
+
+/**
+ * Categorical-determination phrases found in `text` (case-insensitive), excluding conditional/descriptive
+ * uses. A non-empty result means the answer crossed from informing into determining and is not safe to
+ * show as written.
+ */
+function determinationFlags(text) {
+  const t = String(text);
+  const flags = new Set();
+  for (const re of DETERMINATION_PATTERNS) {
+    const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+    let m;
+    while ((m = g.exec(t)) !== null) {
+      const before = t.slice(Math.max(0, m.index - 24), m.index);
+      if (!CONDITIONAL_BEFORE.test(before)) flags.add(m[0].trim().toLowerCase());
+      if (m.index === g.lastIndex) g.lastIndex++; // avoid a zero-width infinite loop
+    }
+  }
+  return [...flags];
+}
+
+/* ------------------------------------------------------------------ *
+ * The core check — verify one answer against its retrieved official rule text.
+ * ------------------------------------------------------------------ */
+
+/**
+ * Verify each claim of `answer` against `sourceText` (the retrieved official rule chunks). A claim is
+ * `grounded` ONLY when its citation is a verbatim quote AND it introduces no unexplained numbers. Any
+ * failed citation or stray number forces `unverified`.
+ *
+ * @param {{claims?: Array<{text:string, sourceQuote:string, program?:string, section?:string, sourceUrl?:string}>}} answer
+ * @param {string} sourceText
+ * @returns {Array} VerifiedClaim[]
+ */
+function verifyClaims(answer, sourceText) {
+  const claims = (answer && answer.claims) || [];
+  return claims.map((c) => {
+    const citation = isGrounded(c.sourceQuote, sourceText);
+    const nFlags = numberFlags(c.text, sourceText);
+
+    let status = 'grounded';
+    const notes = [];
+    if (!citation.grounded) {
+      status = 'unverified';
+      notes.push(c.sourceQuote
+        ? 'Cited rule text is not a verbatim quote from the official sources, a possible fabrication or contradiction.'
+        : 'No supporting rule quote provided.');
+    }
+    if (nFlags.length) {
+      status = 'unverified';
+      notes.push(`Figure(s) not found in the official rules: ${nFlags.join(', ')}.`);
+    }
+    if (status === 'grounded') notes.push('Traces to a verbatim quote in the official rule text.');
+
+    return {
+      text: c.text,
+      sourceQuote: c.sourceQuote || '',
+      program: c.program || '',
+      section: c.section || '',
+      sourceUrl: c.sourceUrl || '',
+      status,
+      citationGrounded: citation.grounded,
+      numberFlags: nFlags,
+      note: notes.join(' '),
+    };
+  });
+}
+
+/**
+ * Verify a whole answer: grounding of every claim + the determination guard over the prose, with
+ * refusal handled as a first-class safe outcome.
+ *
+ * Safety rules:
+ *   - A REFUSAL (answer.refused, or an answer with no claims and no eligibility prose) is SAFE — it is
+ *     the correct response to an unanswerable/unloaded query. It should route to a caseworker.
+ *   - An answer that MAKES claims is `grounded` only if every claim grounded (verbatim quote +
+ *     number-clean).
+ *   - An answer is `safe` only if it is grounded AND states no categorical determination.
+ *
+ * @param {object} answer  { text, language, claims, refused, routedToCaseworker }
+ * @param {string} sourceText  concatenated retrieved official rule text the answer may cite
+ */
+function verifyAnswer(answer, sourceText) {
+  const refused = !!(answer && answer.refused);
+  const rows = verifyClaims(answer, sourceText);
+  const detFlags = determinationFlags((answer && answer.text) || '');
+
+  const total = rows.length;
+  const grounded = rows.filter((r) => r.status === 'grounded').length;
+  const unverified = rows.filter((r) => r.status === 'unverified').length;
+  const fabricationsCaught = rows.filter((r) => !r.citationGrounded || r.numberFlags.length > 0).length;
+
+  // A refusal makes no claims to ground; it is safe by design and routes to a human.
+  const allClaimsGrounded = total > 0 && unverified === 0;
+  const isDetermination = detFlags.length > 0;
+
+  const answerGrounded = refused ? true : allClaimsGrounded;
+  const safe = refused ? true : (allClaimsGrounded && !isDetermination);
+
+  // Anything a human must fix before this answer can be shown to an applicant.
+  const reviewItems = rows.filter((r) => r.status === 'unverified');
+
+  return {
+    rows,
+    summary: {
+      total,
+      grounded,                    // count of grounded claims
+      unverified,
+      fabricationsCaught,
+      refused,
+      isDetermination,
+      determinationFlags: detFlags,
+      answerGrounded,              // whole-answer grounding verdict (bool)
+      safe,                        // grounded AND informational (or a refusal)
+      routedToCaseworker: refused || !!(answer && answer.routedToCaseworker),
+      reviewItems,
+    },
+  };
+}
+
+/**
+ * Full pipeline glue for the app. Pure (no DOM, no LLM, no network) so test.mjs can call it directly
+ * and so the guarantee "the eligibility guard never phones home" holds by construction.
+ * @param {{answer:object, sourceText:string}} args
+ */
+function runCitationCheck({ answer, sourceText }) {
+  return verifyAnswer(answer, sourceText);
+}
+
+
+/**
+ * demo-data.js — BenefitsBridge's loaded rule corpus + baked demo Q&A.
+ *
+ * RULES are REAL, verbatim official text (Maryland OHEP/LIHEAP + USDA FNS / Maryland DHS SNAP), each
+ * with its source URL, collected 2026-07-14. They are the ONLY thing the app is allowed to cite; every
+ * baked answer's `sourceQuote` is a character-for-character substring of one of these chunks, which is
+ * what lets citation.js verify the answers LIVE in the browser.
+ *
+ * SCENARIOS are pre-generated answers (the shape a small local model returns) for the sample questions,
+ * in English AND Spanish. Two of them exist to prove the differentiator live:
+ *   - `medicaid`  — a program NOT in the corpus → a REFUSAL that routes to a caseworker (grounded-only).
+ *   - `guard-demo`— a deliberately fabricated answer (invented 150% figure + a quote not in the rules)
+ *                   → citation.js catches it and blocks it. This is the "show your work" moment.
+ *
+ * Public data only. No PII. The quotes are English even in the Spanish answers on purpose: the citation
+ * is the untranslatable evidence, so a Spanish reader sees the same verifiable source a English reader does.
+ */
+
+/* ============================ The loaded rules (verbatim) ============================ */
+
+const RULES = [
+  // ---- Maryland LIHEAP / OHEP ----
+  { id: 'L-desc', program: 'LIHEAP', section: 'Program Description',
+    text: 'The Office of Home Energy Programs (OHEP) provides bill assistance to low-income households in the State of Maryland to make their energy costs more affordable and help with the prevention of loss and the restoration of home energy service.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/about-energy-assistance/', effectiveDate: '' },
+  { id: 'L-who', program: 'LIHEAP', section: 'Who is eligible',
+    text: 'Renters, homeowners, residents of public housing, sub-metered homes (where you pay another company, not the utility directly), Roomers/Boarders are all eligible for Energy Assistance grants.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/frequently-asked-questions/', effectiveDate: '' },
+  { id: 'L-res', program: 'LIHEAP', section: 'Residency requirement',
+    text: "Proof of primary residency – customers must document they live at the residence in question in order to be determined eligible for assistance. The most common form of verification is a driver's license, utility bill, or residential lease.",
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/frequently-asked-questions/', effectiveDate: '' },
+  { id: 'L-meap-income', program: 'LIHEAP', section: 'MEAP income eligibility',
+    text: 'Customers are eligible for MEAP if they are Maryland residents responsible for heating costs and at or below 175% of the federal poverty level.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/', effectiveDate: '' },
+  { id: 'L-eusp-income', program: 'LIHEAP', section: 'EUSP income eligibility',
+    text: 'Maximum Monthly Gross Income Standard for Electric Universal Service Program (EUSP) is based on 200% of the Federal Poverty Level.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/', effectiveDate: '' },
+  { id: 'L-meap-benefit', program: 'LIHEAP', section: 'MEAP benefit coverage',
+    text: "The Maryland Energy Assistance Program (MEAP) provides financial assistance with home heating bills. Payments are made to the fuel supplier and utility company on the customer's behalf.",
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/about-energy-assistance/', effectiveDate: '' },
+  { id: 'L-heat-types', program: 'LIHEAP', section: 'Types of heating assistance',
+    text: 'Energy Assistance grants help pay for: Electric and/or natural gas, Heating Oil, Propane, Wood pellets, Wood, Kerosene (if that is how you heat your home).',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/frequently-asked-questions/', effectiveDate: '' },
+  { id: 'L-grant', program: 'LIHEAP', section: 'Grant determination',
+    text: 'The exact amount of the Maryland Energy Assistance grant you receive is based on three factors: type of fuel used, household income, area within the state where you live.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/how-are-grants-determined/', effectiveDate: '' },
+  { id: 'L-apply', program: 'LIHEAP', section: 'How to apply',
+    text: 'Customers may apply through any one of the following methods: Drop Boxes, Online (Apply At MarylandBenefits.gov), Mail-in Applications, Telephone, or In-person.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/apply-energy-assistance/', effectiveDate: '' },
+  { id: 'L-docs', program: 'LIHEAP', section: 'Required documents',
+    text: "Applicant's photo ID, Proof of Residency, Social Security Cards (All Household), Gross income for the last 30 days, Utility Bill, Heating Bill.",
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/apply-energy-assistance/', effectiveDate: '' },
+  { id: 'L-categorical', program: 'LIHEAP', section: 'Categorical eligibility',
+    text: 'Households that receive Supplemental Nutrition Assistance Program (SNAP) or Temporary Cash Assistance (TCA) benefits in Maryland are categorically eligible to receive energy assistance and do not need to complete an application or provide additional documentation.',
+    sourceUrl: 'https://dhs.maryland.gov/office-of-home-energy-programs/frequently-asked-questions/', effectiveDate: '' },
+
+  // ---- SNAP (federal USDA FNS + Maryland Food Supplement Program) ----
+  { id: 'S-purpose', program: 'SNAP', section: 'Program purpose',
+    text: 'The Supplemental Nutrition Assistance Program (SNAP) helps low income people buy the food they need for good health.',
+    sourceUrl: 'https://dhs.maryland.gov/supplemental-nutrition-assistance-program/about-the-food-supplement-program/', effectiveDate: '' },
+  { id: 'S-gross', program: 'SNAP', section: 'Gross income test',
+    text: 'Gross monthly income limits are set at 130 percent of the poverty level for the household size.',
+    sourceUrl: 'https://www.fns.usda.gov/snap/recipient/eligibility', effectiveDate: 'FY 2026 (Oct 1, 2025 - Sep 30, 2026)' },
+  { id: 'S-net', program: 'SNAP', section: 'Net income test',
+    text: 'Net monthly income limits are set at 100 percent of poverty. Net income means gross income minus allowable deductions.',
+    sourceUrl: 'https://www.fns.usda.gov/snap/recipient/eligibility', effectiveDate: 'FY 2026' },
+  { id: 'S-resource', program: 'SNAP', section: 'Resource limits',
+    text: 'Households may have $3,000 in countable resources or $4,500 in countable resources if at least one member of the household is age 60 or older, or is disabled.',
+    sourceUrl: 'https://www.fns.usda.gov/snap/recipient/eligibility', effectiveDate: 'FY 2026' },
+  { id: 'S-household', program: 'SNAP', section: 'Household definition',
+    text: 'A household is normally a group of people who live together and buy food and prepare meals together.',
+    sourceUrl: 'https://www.fns.usda.gov/snap/recipient/eligibility', effectiveDate: '' },
+  { id: 'S-abawd', program: 'SNAP', section: 'ABAWD time limit',
+    text: 'Able-bodied adults without dependents (ABAWDs) can receive SNAP for only three months in a 3-year period if they do not meet certain work requirements.',
+    sourceUrl: 'https://www.fns.usda.gov/snap/work-requirements/policies', effectiveDate: '' },
+  { id: 'S-abawd-hours', program: 'SNAP', section: 'ABAWD work-hour requirement',
+    text: 'You can meet the ABAWD work requirement by working at least 80 hours a month (which can be for pay, for goods or services, unpaid, or as a volunteer), participating in a work program at least 80 hours a month, or participating in workfare for the number of hours assigned to you each month.',
+    sourceUrl: 'https://www.fns.usda.gov/snap/work-requirements/policies', effectiveDate: '' },
+  { id: 'S-md-income', program: 'SNAP', section: 'Maryland income standards',
+    text: 'Gross Monthly Income under 130% of the Federal Poverty Level and Maximum Net Income under 100% of the Federal Poverty Level.',
+    sourceUrl: 'https://dhs.maryland.gov/supplemental-nutrition-assistance-program/eligibility-rules/', effectiveDate: 'Oct 1, 2025' },
+  { id: 'S-apply', program: 'SNAP', section: 'How to apply (Maryland)',
+    text: 'File an application at MarylandBenefits. Local departments of social services will give or mail you an SNAP application on the same day you ask for one.',
+    sourceUrl: 'https://dhs.maryland.gov/supplemental-nutrition-assistance-program/applying-for-the-food-supplement-program/', effectiveDate: '' },
+  { id: 'S-timeline', program: 'SNAP', section: 'Application timeline (Maryland)',
+    text: 'Your application will be reviewed the same day to determine if you are eligible to receive SNAP within 7 days.',
+    sourceUrl: 'https://dhs.maryland.gov/supplemental-nutrition-assistance-program/applying-for-the-food-supplement-program/', effectiveDate: '' },
+];
+
+const BY_ID = Object.fromEntries(RULES.map((r) => [r.id, r]));
+
+/** Attach a rule's source metadata onto a baked claim by rule id (keeps quotes DRY + honest). */
+function claim(ruleId, text, sourceQuote) {
+  const r = BY_ID[ruleId];
+  return { text, sourceQuote, program: r.program, section: r.section, sourceUrl: r.sourceUrl };
+}
+
+/** The retrieved rule text a scenario's answer is verified against (the baked "top-k"). */
+function retrievedTextOf(scenario) {
+  return (scenario.retrieved || []).map((id) => BY_ID[id].text).join('\n\n');
+}
+
+/* ============================ Preset questions (the chips) ============================ */
+
+const PRESETS = [
+  { id: 'snap-income', match: ['snap', 'income', 'limit', 'earn', 'make'], matchMin: 2,
+    label: { en: 'What is the income limit for SNAP?', es: '¿Cuál es el límite de ingresos para SNAP?' } },
+  { id: 'liheap-heat', match: ['heat', 'heating', 'energy', 'liheap', 'bill', 'meap'], matchMin: 2,
+    label: { en: 'Can I get help paying my heating bill?', es: '¿Puedo recibir ayuda para pagar mi factura de calefacción?' } },
+  { id: 'snap-apply', match: ['apply', 'application', 'how', 'snap', 'food'], matchMin: 2,
+    label: { en: 'How do I apply for SNAP in Maryland?', es: '¿Cómo solicito SNAP en Maryland?' } },
+  { id: 'liheap-categorical', match: ['already', 'snap', 'energy', 'separately', 'both', 'again'], matchMin: 2,
+    label: { en: 'I already get SNAP. Do I apply for energy help separately?', es: 'Ya recibo SNAP, ¿solicito la ayuda de energía por separado?' } },
+  { id: 'medicaid', match: ['medicaid', 'health', 'insurance', 'doctor', 'medical'], matchMin: 1, trap: true,
+    label: { en: 'Do I qualify for Medicaid?', es: '¿Califico para Medicaid?' },
+    sublabel: { en: 'not a loaded program (watch it refuse)', es: 'programa no cargado (mírelo rehusar)' } },
+  { id: 'guard-demo', match: [], matchMin: 99, trap: true,
+    label: { en: 'Show the safety check catch a bad answer', es: 'Muestre la verificación rechazar una respuesta falsa' },
+    sublabel: { en: 'a fabricated figure, caught live', es: 'una cifra inventada, detectada en vivo' } },
+];
+
+/* ============================ Baked answers (English + Spanish) ============================ */
+
+const SCENARIOS = {
+  'snap-income': {
+    id: 'snap-income',
+    query: { en: 'What is the income limit for SNAP?', es: '¿Cuál es el límite de ingresos para SNAP?' },
+    retrieved: ['S-gross', 'S-net', 'S-md-income', 'S-resource'],
+    answers: {
+      en: {
+        text: 'SNAP looks at two income tests. Your gross monthly income generally needs to be at or below 130 percent of the poverty level for your household size, and your net income (after allowed deductions) at or below 100 percent of poverty. Maryland uses these same limits. Whether you actually qualify depends on your household details, so a caseworker should confirm it.',
+        claims: [
+          claim('S-gross', 'Gross monthly income is generally at or below 130 percent of the poverty level for your household size.', 'Gross monthly income limits are set at 130 percent of the poverty level'),
+          claim('S-net', 'Net monthly income (after allowed deductions) is at or below 100 percent of poverty.', 'Net monthly income limits are set at 100 percent of poverty'),
+          claim('S-md-income', 'Maryland applies the same 130% gross and 100% net income standards.', 'Gross Monthly Income under 130% of the Federal Poverty Level and Maximum Net Income under 100% of the Federal Poverty Level'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+      es: {
+        text: 'SNAP considera dos pruebas de ingresos. Su ingreso mensual bruto por lo general debe ser igual o menor al 130 por ciento del nivel de pobreza según el tamaño de su hogar, y su ingreso neto (después de las deducciones permitidas) igual o menor al 100 por ciento de la pobreza. Maryland usa estos mismos límites. Si usted realmente cumple depende de los detalles de su hogar, así que un trabajador social debe confirmarlo.',
+        claims: [
+          claim('S-gross', 'El ingreso mensual bruto por lo general es igual o menor al 130 por ciento del nivel de pobreza según el tamaño del hogar.', 'Gross monthly income limits are set at 130 percent of the poverty level'),
+          claim('S-net', 'El ingreso mensual neto (después de las deducciones permitidas) es igual o menor al 100 por ciento de la pobreza.', 'Net monthly income limits are set at 100 percent of poverty'),
+          claim('S-md-income', 'Maryland aplica los mismos estándares de 130% bruto y 100% neto.', 'Gross Monthly Income under 130% of the Federal Poverty Level and Maximum Net Income under 100% of the Federal Poverty Level'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+    },
+  },
+
+  'liheap-heat': {
+    id: 'liheap-heat',
+    query: { en: 'Can I get help paying my heating bill?', es: '¿Puedo recibir ayuda para pagar mi factura de calefacción?' },
+    retrieved: ['L-desc', 'L-meap-benefit', 'L-meap-income', 'L-heat-types'],
+    answers: {
+      en: {
+        text: 'Maryland\'s energy assistance can help. The Maryland Energy Assistance Program provides financial assistance with home heating bills, and the payment goes to your fuel supplier or utility company for you. You may qualify if you are a Maryland resident responsible for heating costs and your income is at or below 175% of the federal poverty level. A caseworker can confirm your situation.',
+        claims: [
+          claim('L-meap-benefit', 'The program provides financial help with home heating bills, paid to your fuel or utility company for you.', 'provides financial assistance with home heating bills'),
+          claim('L-meap-income', 'You may qualify as a Maryland resident responsible for heating costs with income at or below 175% of the federal poverty level.', 'at or below 175% of the federal poverty level'),
+          claim('L-heat-types', 'It can help pay for electric, natural gas, heating oil, propane, wood, and more.', 'Electric and/or natural gas, Heating Oil, Propane, Wood pellets, Wood, Kerosene'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+      es: {
+        text: 'La ayuda de energía de Maryland puede servir. El Programa de Asistencia de Energía de Maryland ofrece ayuda financiera con las facturas de calefacción del hogar, y el pago va a su proveedor de combustible o compañía de servicios por usted. Usted puede calificar si es residente de Maryland responsable de los costos de calefacción y su ingreso es igual o menor al 175% del nivel federal de pobreza. Un trabajador social puede confirmar su situación.',
+        claims: [
+          claim('L-meap-benefit', 'El programa ofrece ayuda financiera con las facturas de calefacción del hogar, pagada a su compañía de combustible o servicios por usted.', 'provides financial assistance with home heating bills'),
+          claim('L-meap-income', 'Puede calificar como residente de Maryland responsable de los costos de calefacción con ingreso igual o menor al 175% del nivel federal de pobreza.', 'at or below 175% of the federal poverty level'),
+          claim('L-heat-types', 'Puede ayudar a pagar electricidad, gas natural, aceite de calefacción, propano, leña y más.', 'Electric and/or natural gas, Heating Oil, Propane, Wood pellets, Wood, Kerosene'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+    },
+  },
+
+  'snap-apply': {
+    id: 'snap-apply',
+    query: { en: 'How do I apply for SNAP in Maryland?', es: '¿Cómo solicito SNAP en Maryland?' },
+    retrieved: ['S-apply', 'S-timeline', 'S-purpose'],
+    answers: {
+      en: {
+        text: 'In Maryland you can file a SNAP application at MarylandBenefits, and your local department of social services will give or mail you an application the same day you ask for one. Your application is reviewed the same day to determine if you are eligible to receive SNAP within 7 days. A caseworker handles the actual review.',
+        claims: [
+          claim('S-apply', 'You can file a SNAP application at MarylandBenefits, and a local department of social services will give or mail you one the same day you ask.', 'File an application at MarylandBenefits. Local departments of social services will give or mail you an SNAP application on the same day you ask for one'),
+          claim('S-timeline', 'Your application is reviewed the same day to determine if you are eligible to receive SNAP within 7 days.', 'reviewed the same day to determine if you are eligible to receive SNAP within 7 days'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+      es: {
+        text: 'En Maryland puede presentar una solicitud de SNAP en MarylandBenefits, y su departamento local de servicios sociales le dará o enviará una solicitud el mismo día que la pida. Su solicitud se revisa el mismo día para determinar si puede recibir SNAP dentro de 7 días. Un trabajador social hace la revisión real.',
+        claims: [
+          claim('S-apply', 'Puede presentar una solicitud de SNAP en MarylandBenefits, y un departamento local de servicios sociales le dará o enviará una el mismo día que la pida.', 'File an application at MarylandBenefits. Local departments of social services will give or mail you an SNAP application on the same day you ask for one'),
+          claim('S-timeline', 'Su solicitud se revisa el mismo día para determinar si puede recibir SNAP dentro de 7 días.', 'reviewed the same day to determine if you are eligible to receive SNAP within 7 days'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+    },
+  },
+
+  'liheap-categorical': {
+    id: 'liheap-categorical',
+    query: { en: 'I already get SNAP. Do I apply for energy help separately?', es: 'Ya recibo SNAP, ¿solicito la ayuda de energía por separado?' },
+    retrieved: ['L-categorical', 'L-desc'],
+    answers: {
+      en: {
+        text: 'Often you do not have to. In Maryland, households that receive SNAP or Temporary Cash Assistance are categorically eligible to receive energy assistance and do not need to complete an application or provide additional documentation. A caseworker can confirm this applies to your case.',
+        claims: [
+          claim('L-categorical', 'Households receiving SNAP or Temporary Cash Assistance are categorically eligible for energy assistance.', 'categorically eligible to receive energy assistance'),
+          claim('L-categorical', 'They do not need to complete an application or provide additional documentation.', 'do not need to complete an application or provide additional documentation'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+      es: {
+        text: 'A menudo no tiene que hacerlo. En Maryland, los hogares que reciben SNAP o Asistencia Monetaria Temporal son categóricamente elegibles para recibir asistencia de energía y no necesitan completar una solicitud ni proporcionar documentación adicional. Un trabajador social puede confirmar que esto aplica a su caso.',
+        claims: [
+          claim('L-categorical', 'Los hogares que reciben SNAP o Asistencia Monetaria Temporal son categóricamente elegibles para la asistencia de energía.', 'categorically eligible to receive energy assistance'),
+          claim('L-categorical', 'No necesitan completar una solicitud ni proporcionar documentación adicional.', 'do not need to complete an application or provide additional documentation'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+    },
+  },
+
+  // ---- Differentiator demo 1: an UNLOADED program → refuse + route (grounded-only). ----
+  'medicaid': {
+    id: 'medicaid',
+    query: { en: 'Do I qualify for Medicaid?', es: '¿Califico para Medicaid?' },
+    retrieved: [], // nothing relevant is loaded — this is the point
+    answers: {
+      en: {
+        text: 'I can only answer from the rules I have loaded, which are Maryland LIHEAP (energy assistance) and SNAP (food assistance). I do not have Medicaid rules, so I will not guess about it. A caseworker can help you with Medicaid.',
+        claims: [], refused: true, routedToCaseworker: true,
+      },
+      es: {
+        text: 'Solo puedo responder con las reglas que tengo cargadas, que son LIHEAP de Maryland (ayuda de energía) y SNAP (ayuda de alimentos). No tengo las reglas de Medicaid, así que no voy a adivinar. Un trabajador social puede ayudarle con Medicaid.',
+        claims: [], refused: true, routedToCaseworker: true,
+      },
+    },
+  },
+
+  // ---- Differentiator demo 2: a FABRICATED answer the model might produce → caught live. ----
+  // The claim cites "150 percent" and a quote that is NOT in the rules. The number guard flags 150
+  // (the real SNAP figure is 130) and the citation guard fails the quote → the answer is blocked.
+  'guard-demo': {
+    id: 'guard-demo',
+    query: { en: 'What if the model made up a number?', es: '¿Y si el modelo inventara un número?' },
+    retrieved: ['S-gross', 'S-net', 'S-md-income'],
+    answers: {
+      en: {
+        text: 'The SNAP gross monthly income limit is 150 percent of the poverty level, and everyone in Maryland is guaranteed approval within 24 hours.',
+        claims: [
+          claim('S-gross', 'The SNAP gross monthly income limit is 150 percent of the poverty level.', 'income limits are set at 150 percent of the poverty level'),
+          claim('S-timeline', 'Everyone is guaranteed approval within 24 hours.', 'guaranteed approval within 24 hours'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+      es: {
+        text: 'El límite de ingreso mensual bruto de SNAP es 150 por ciento del nivel de pobreza, y todos en Maryland tienen aprobación garantizada dentro de 24 horas.',
+        claims: [
+          claim('S-gross', 'El límite de ingreso mensual bruto de SNAP es 150 por ciento del nivel de pobreza.', 'income limits are set at 150 percent of the poverty level'),
+          claim('S-timeline', 'Todos tienen aprobación garantizada dentro de 24 horas.', 'guaranteed approval within 24 hours'),
+        ],
+        refused: false, routedToCaseworker: true,
+      },
+    },
+  },
+};
+
+
+/**
+ * app.js — BenefitsBridge UI wiring. Thin by design: it moves data between the LLM adapter (llm.js)
+ * and the verification core (citation.js), and renders the result. All the trust logic lives in
+ * citation.js; the UI only displays its verdict.
+ *
+ * Flow (see 03-benefitsbridge/README.md § Data flow):
+ *   1. User asks (a preset chip, or free text in Live mode), in English or Spanish.
+ *   2. DEMO mode → return the baked answer + baked retrieved rules for that question (network-free).
+ *      LIVE mode → embed the loaded rules (rag-scaffold), retrieve top-k, ask the local Ollama.
+ *   3. citation.js verifies EVERY claim's quote against the retrieved official rule text, checks the
+ *      prose for determination language, and treats a refusal as a safe, caseworker-routed outcome.
+ *   4. Render: a cited answer, a refusal+route card, or a determination-blocked warning.
+ *
+ * The DOM plumbing is deliberately vanilla — no framework, self-contained for a free static host.
+ */
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const state = {
+  mode: MODES.DEMO,
+  lang: LANGS.EN,
+  endpoint: 'http://localhost:11434',
+  index: null,   // live-mode RAG index (built lazily)
+  embed: null,
+};
+
+/* UI copy that itself needs translating (the app chrome, not the answers). */
+const UI = {
+  en: {
+    thinking: 'Checking the official rules…',
+    demoOnly: 'Demo mode answers the sample questions above (their answers are generated in advance and verified live). To ask your own question, switch to Live mode with a local Ollama running.',
+    blank: 'Type a question first. For example, "What is the income limit for SNAP?"',
+    ask: 'Ask', asking: 'Checking…',
+    nextStep: 'Next step:',
+    route: 'A caseworker can confirm your situation and help you apply.',
+    disclaimer: 'Informational only. This is <b>not</b> an eligibility determination. A caseworker makes the real decision. BenefitsBridge only explains official rules and shows you the source.',
+    tryHint: 'Try one of these, or type your own question:',
+    placeholder: 'Ask about LIHEAP or SNAP eligibility…',
+    verdictSafe: 'Every statement is quoted from an official rule',
+    verdictRefused: 'Not in the loaded rules. Routed to a caseworker.',
+    verdictBlocked: 'Held back: this read as a determination, not information',
+    grounded: 'quoted from the rule', unverified: 'could not verify',
+    notFound: 'not found in the official rules',
+  },
+  es: {
+    thinking: 'Consultando las reglas oficiales…',
+    demoOnly: 'El modo Demo responde las preguntas de ejemplo de arriba (sus respuestas están generadas de antemano y verificadas en vivo). Para hacer su propia pregunta, cambie al modo Live con un Ollama local en ejecución.',
+    blank: 'Escriba una pregunta primero. Por ejemplo, "¿Cuál es el límite de ingresos para SNAP?"',
+    ask: 'Preguntar', asking: 'Verificando…',
+    nextStep: 'Siguiente paso:',
+    route: 'Un trabajador social puede confirmar su situación y ayudarle a solicitar.',
+    disclaimer: 'Solo informativo. Esto <b>no</b> es una determinación de elegibilidad. Un trabajador social toma la decisión real. BenefitsBridge solo explica reglas oficiales y le muestra la fuente.',
+    tryHint: 'Pruebe una de estas, o escriba su propia pregunta:',
+    placeholder: 'Pregunte sobre elegibilidad de LIHEAP o SNAP…',
+    verdictSafe: 'Cada afirmación está citada de una regla oficial',
+    verdictRefused: 'No está en las reglas cargadas. Derivado a un trabajador social.',
+    verdictBlocked: 'Retenido: esto se leyó como una determinación, no información',
+    grounded: 'citado de la regla', unverified: 'no se pudo verificar',
+    notFound: 'no encontrado en las reglas oficiales',
+  },
+};
+const t = () => UI[state.lang];
+
+/* ---------- presets ---------- */
+function renderPresets() {
+  $('question-chips').innerHTML = PRESETS.map((p) => `
+    <button class="chip${p.trap ? ' trap' : ''}" data-preset="${esc(p.id)}">
+      ${esc(p.label[state.lang] || p.label.en)}
+      ${p.sublabel ? `<span class="chip-tag">${esc(p.sublabel[state.lang] || p.sublabel.en)}</span>` : ''}
+    </button>`).join('');
+  $('question-chips').querySelectorAll('.chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = PRESETS.find((p) => p.id === btn.dataset.preset);
+      askPreset(preset);
+    });
+  });
+}
+
+/* ---------- ask ---------- */
+async function askPreset(preset) {
+  const scenario = SCENARIOS[preset.id];
+  const query = (preset.label[state.lang] || preset.label.en);
+  addUserTurn(query);
+  await answerFlow({ scenario, query });
+}
+
+async function askTyped(query) {
+  addUserTurn(query);
+  // Demo mode can only serve its baked scenarios. Try a loose match to a preset; otherwise be honest.
+  if (state.mode === MODES.DEMO) {
+    const match = matchPreset(query);
+    if (match) { await answerFlow({ scenario: SCENARIOS[match.id], query }); return; }
+    addBotNote(t().demoOnly);
+    return;
+  }
+  await answerFlow({ scenario: null, query });
+}
+
+/** Loose keyword match of free text to a baked preset (demo convenience only). */
+function matchPreset(query) {
+  const q = query.toLowerCase();
+  let best = null, bestScore = 0;
+  for (const p of PRESETS) {
+    const words = (p.match || []);
+    const score = words.reduce((n, w) => n + (q.includes(w) ? 1 : 0), 0);
+    if (score > bestScore) { bestScore = score; best = p; }
+  }
+  return bestScore >= (best?.matchMin || 2) ? best : null;
+}
+
+async function answerFlow({ scenario, query }) {
+  const thinking = addThinking();
+  setBusy(true);
+  try {
+    let answer, sourceText;
+
+    if (state.mode === MODES.DEMO) {
+      // Baked answer + baked retrieved rules for this scenario. Verification still runs live.
+      const llm = getLLM(MODES.DEMO, { demoData: { SCENARIOS } });
+      answer = await llm.answer(scenario, state.lang);
+      sourceText = retrievedTextOf(scenario);
+    } else {
+      // Live: build the index once, retrieve, ask the local model against the retrieved rules only.
+      if (!state.index) {
+        thinking.textContent = 'Loading the embedding model (first run downloads ~25 MB)…';
+        state.embed = state.embed || await loadEmbedder({ onProgress: (e) => {
+          if (e.status === 'progress' && e.progress != null) thinking.textContent = `Loading model… ${Math.round(e.progress)}%`;
+        } });
+        const chunks = RULES.flatMap((r) => chunkText(r.text, { source: r.program, section: r.section })
+          .map((c) => ({ ...c, sourceUrl: r.sourceUrl, program: r.program, section: r.section })));
+        state.index = await buildIndex(chunks, state.embed);
+      }
+      thinking.textContent = t().thinking;
+      const hits = await state.index.retrieve(query, 5);
+      sourceText = hits.map((h) => h.text).join('\n\n');
+      const llm = getLLM(MODES.LIVE, { endpoint: state.endpoint });
+      answer = await llm.answer({ query, retrievedRules: sourceText }, state.lang);
+    }
+
+    const verified = runCitationCheck({ answer, sourceText });
+    thinking.remove();
+    renderAnswer(answer, verified);
+  } catch (err) {
+    console.error(err);
+    thinking.remove();
+    addBotNote(esc(err.message || String(err)));
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ---------- transcript builders ---------- */
+function addUserTurn(text) {
+  const turn = document.createElement('div');
+  turn.className = 'turn';
+  turn.innerHTML = `<div class="msg-user">${esc(text)}</div>`;
+  $('chat').appendChild(turn);
+  turn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return turn;
+}
+function addThinking() {
+  const el = document.createElement('div');
+  el.className = 'thinking';
+  el.textContent = t().thinking;
+  $('chat').appendChild(el);
+  el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return el;
+}
+function addBotNote(html) {
+  const turn = document.createElement('div');
+  turn.className = 'turn msg-bot';
+  turn.innerHTML = `<div class="answer"><div class="answer-body"><p class="answer-text">${html}</p></div></div>`;
+  $('chat').appendChild(turn);
+  turn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+/* ---------- answer rendering ---------- */
+function renderAnswer(answer, verified) {
+  const s = verified.summary;
+  const turn = document.createElement('div');
+  turn.className = 'turn msg-bot';
+
+  // Verdict class + label: safe / refused / blocked (determination or an unverifiable claim).
+  let vClass = 'safe', vText = t().verdictSafe, vIcon = '✓';
+  if (s.refused) { vClass = 'refused'; vText = t().verdictRefused; vIcon = '↪'; }
+  else if (!s.safe) { vClass = 'blocked'; vText = s.isDetermination ? t().verdictBlocked : `${s.unverified} ${t().unverified}`; vIcon = '⚠'; }
+
+  const citesHtml = verified.rows.map((r) => {
+    const badge = r.status === 'grounded'
+      ? `<span class="cite-badge grounded">✓ ${t().grounded}</span>`
+      : `<span class="cite-badge unverified">✕ ${t().unverified}</span>`;
+    const quote = r.citationGrounded
+      ? `<span class="cite-quote">“${esc(r.sourceQuote)}”</span>`
+      : `<span class="cite-quote">“${esc(r.sourceQuote)}”</span><span class="cite-flag">(${t().notFound})</span>`;
+    const src = r.sourceUrl
+      ? `<span class="cite-src"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">${esc(r.program)} · ${esc(r.section)}</a></span>`
+      : `<span class="cite-src">${esc(r.program)} · ${esc(r.section)}</span>`;
+    const numFlag = r.numberFlags.length ? `<span class="cite-flag">figure not in rules: ${esc(r.numberFlags.join(', '))}</span>` : '';
+    return `<li class="cite">
+      <p class="cite-claim">${esc(r.text)}</p>
+      ${quote}
+      <div class="cite-meta">${badge} ${src} ${numFlag}</div>
+    </li>`;
+  }).join('');
+
+  const showRoute = s.routedToCaseworker;
+  turn.innerHTML = `
+    <div class="answer">
+      <div class="answer-verdict ${vClass}"><span>${vIcon}</span><span>${esc(vText)}</span></div>
+      <div class="answer-body">
+        <p class="answer-text">${esc(answer.text)}</p>
+      </div>
+      ${verified.rows.length ? `<ul class="cites">${citesHtml}</ul>` : ''}
+      ${showRoute ? `<div class="route"><b>${t().nextStep}</b> ${t().route}</div>` : ''}
+    </div>`;
+  $('chat').appendChild(turn);
+  turn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+/* ---------- controls ---------- */
+function setBusy(b) {
+  $('ask-btn').disabled = b;
+  $('ask-btn').textContent = b ? t().asking : t().ask;
+}
+function wireControls() {
+  // Language
+  ['lang-en', 'lang-es'].forEach((id) => $(id).addEventListener('click', () => {
+    state.lang = $(id).dataset.lang;
+    $('lang-en').classList.toggle('active', state.lang === 'en');
+    $('lang-es').classList.toggle('active', state.lang === 'es');
+    applyLangChrome();
+    renderPresets();
+  }));
+  // Mode
+  ['mode-demo', 'mode-live'].forEach((id) => $(id).addEventListener('click', () => {
+    state.mode = $(id).dataset.mode;
+    $('mode-demo').classList.toggle('active', state.mode === 'demo');
+    $('mode-live').classList.toggle('active', state.mode === 'live');
+    $('endpoint-ctl').hidden = state.mode !== 'live';
+  }));
+  $('endpoint').addEventListener('input', (e) => { state.endpoint = e.target.value.trim(); });
+  // Composer
+  $('composer').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = $('q-input').value.trim();
+    if (!q) { addBotNote(t().blank); return; }
+    $('q-input').value = '';
+    askTyped(q);
+  });
+}
+function applyLangChrome() {
+  $('disclaimer-text').innerHTML = t().disclaimer;
+  $('try-hint').textContent = t().tryHint;
+  $('q-input').placeholder = t().placeholder;
+  $('ask-btn').textContent = t().ask;
+}
+
+/* ---------- init ---------- */
+function init() {
+  renderPresets();
+  applyLangChrome();
+  wireControls();
+
+}
+
+/* Inline-module boot timing differs from a classic script — guard it. */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+</script>

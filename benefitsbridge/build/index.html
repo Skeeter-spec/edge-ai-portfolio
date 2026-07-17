@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BenefitsBridge: a benefits navigator that always cites its source</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="wrap">
+      <h1>BenefitsBridge</h1>
+      <p class="tagline">A benefits navigator, in plain language, that <b>refuses to answer without an official citation.</b></p>
+      <p class="loaded" id="loaded-badge">Loaded rules: <b>Maryland LIHEAP</b> · <b>SNAP</b></p>
+    </div>
+  </header>
+
+  <!-- The liability guardrail, stated up front and never hidden. -->
+  <div class="disclaimer" role="note">
+    <span class="disc-icon" aria-hidden="true">ⓘ</span>
+    <span id="disclaimer-text">Informational only. This is <b>not</b> an eligibility determination. A caseworker
+    makes the real decision. BenefitsBridge only explains official rules and shows you the source.</span>
+  </div>
+
+  <main class="wrap">
+    <!-- Controls -->
+    <section class="controls">
+      <div class="ctl">
+        <span class="ctl-label" id="lang-label">Language</span>
+        <div class="seg" role="tablist" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en">English</button>
+          <button class="seg-btn" id="lang-es" data-lang="es">Español</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label">Mode</span>
+        <div class="seg" role="tablist" aria-label="Mode">
+          <button class="seg-btn active" id="mode-demo" data-mode="demo">Demo</button>
+          <button class="seg-btn" id="mode-live" data-mode="live">Live (your Ollama)</button>
+        </div>
+      </div>
+      <div class="ctl live-only" id="endpoint-ctl" hidden>
+        <span class="ctl-label">Ollama endpoint</span>
+        <input id="endpoint" type="text" value="http://localhost:11434" spellcheck="false" />
+      </div>
+    </section>
+
+    <p class="hint" id="try-hint">Try one of these, or type your own question:</p>
+    <div class="chips" id="question-chips"><!-- preset question chips injected here --></div>
+
+    <!-- Chat transcript -->
+    <section class="chat" id="chat" aria-live="polite"></section>
+
+    <!-- Composer -->
+    <form class="composer" id="composer" autocomplete="off">
+      <input id="q-input" type="text" placeholder="Ask about LIHEAP or SNAP eligibility…" aria-label="Your question" />
+      <button type="submit" id="ask-btn">Ask</button>
+    </form>
+
+    <!-- How it works -->
+    <section class="explain">
+      <h2>How BenefitsBridge stays safe</h2>
+      <ol>
+        <li><b>Grounded only.</b> It answers using <i>only</i> the official rules it has loaded. Ask about a
+          program it doesn't have and it refuses. It never guesses.</li>
+        <li><b>Every claim is cited.</b> Each statement carries a quote copied word for word from the
+          official rule, checked live in your browser. A statement that can't be traced is not shown as fact.</li>
+        <li><b>Never a determination.</b> It informs ("you may qualify if…") but never decides ("you qualify").
+          A determination is a caseworker's job, so the tool blocks itself from making one.</li>
+      </ol>
+      <p class="peek">The verification runs in <code>citation.js</code>: pure JavaScript, no network, no LLM.
+        The model is swappable; the check is not.</p>
+    </section>
+  </main>
+
+  <footer class="app-footer wrap">
+    <p>BenefitsBridge · portfolio demo · public official rules only · no personal information is stored.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -27,9 +27,10 @@ accounts, no cloud, no API bills. Click a demo, or clone and run it locally in ~
 | **[GrantMatch](grantmatch/)** — RFP compliance checker | Extracts every requirement from a funder's RFP with a verbatim citation, then refuses to mark your draft "compliant" unless it can quote your own words back. Catches the model fabricating coverage — live. | [Try it →](https://skeeter-spec.github.io/edge-ai-portfolio/grantmatch/build/) | ✅ Shipped |
 | **[ColdWatch](coldwatch/)** — edge spoilage sensor | A ~$21 fridge/freezer monitor that predicts failure *hours* early, ignores door-opens so the alarm stays trusted, and alerts **offline** — with **zero AI at runtime** (knowing when *not* to use a model is the skill). Same logic ships in browser JS and ESP32 C firmware. | [Try it →](https://skeeter-spec.github.io/edge-ai-portfolio/coldwatch/build/) | ✅ Shipped |
 | **[ReClaim Vision](reclaim-vision/)** — e-waste grading | Industrial-grade inspection discipline for donated electronics: the vision model only *observes*, a versioned rubric with severity floors *decides*, and no blocking-defect device can ever be graded "refurbish" — enforced against the model **and** a human override. | [Try it →](https://skeeter-spec.github.io/edge-ai-portfolio/reclaim-vision/build/) | 🛠️ Demo · QA in progress |
+| **[BenefitsBridge](benefitsbridge/)** — benefits eligibility Q&A | Answers SNAP and energy-assistance questions **only** from official rule text it retrieved, quoting the rule for every statement. Ask about a program it hasn't loaded and it refuses and routes you to a caseworker. Any categorical "you qualify" is blocked outright, in English and Spanish. | [Try it →](https://skeeter-spec.github.io/edge-ai-portfolio/benefitsbridge/build/) | ✅ Shipped |
 
 > **Live site:** **[skeeter-spec.github.io/edge-ai-portfolio](https://skeeter-spec.github.io/edge-ai-portfolio/)**
-> — all three demos, public, no sign-in. Prefer to run it yourself? Clone and serve locally in ~30 seconds (below).
+> — all four demos, public, no sign-in. Prefer to run it yourself? Clone and serve locally in ~30 seconds (below).
 
 ## Run any demo locally (~30 seconds, no build step)
 
@@ -63,14 +64,14 @@ you can run with `node test.mjs` to see the verification logic proven with zero 
 ## Roadmap
 
 Three more edge-AI tools for nonprofits are in the pipeline, same thesis: **OffGrid Assistant**
-(a fully offline LLM assistant on a Raspberry Pi), **BenefitsBridge** (grounded benefits-eligibility
-Q&A that refuses to answer without a citation), and **WattWise** (energy-retrofit ROI from sensor
-data). This repo will grow as each ships.
+(a fully offline LLM assistant on a Raspberry Pi), **ShiftPilot** (a volunteer-scheduling agent whose
+tool order is decided by deterministic code, never by the model), and **WattWise** (energy-retrofit
+ROI from sensor data). This repo will grow as each ships.
 
 ## About / contact
 
 Built by **Keaton Taliaferro** — hard-tech background (semiconductors, materials science, electrical),
-building AI tools for mission-driven organizations.
+building AI tools for nonprofits.
 
 - Email: [scholarkeaton@protonmail.com](mailto:scholarkeaton@protonmail.com)
 - GitHub: [@skeeter-spec](https://github.com/skeeter-spec)
