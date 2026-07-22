@@ -11,7 +11,7 @@ version separates the model from the decision — the model observes, determinis
 decides — so the tool's trustworthiness doesn't depend on the model being honest.
 
 I come at this from hard tech: four years of field service on production critical semiconductor
-equipment in a live fab, keeping it running at better than 95% uptime, now on a Master Electrician
+equipment in a live fab, keeping high volume production lines in service, now on a Master Electrician
 track. That background, disciplined engineering against a spec where a wrong call takes down a
 production line, is where the "verify it in code, not vibes" instinct comes from, and it is the part
 a no code AI consultant cannot replicate.
